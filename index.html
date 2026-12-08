@@ -87,7 +87,7 @@ D:[[['',3,'20–30'],['',3,'20–30'],['',3,'20–30']],[['',2,10],['',2,10],[''
 const pl=(d,i,w)=>w&&PL[d][i]&&PL[d][i][w-1]||null;
 const U={kr:['kg','reps'],r:[0,'reps'],kt:['kg','seg'],t:[0,'seg']};
 let db=JSON.parse(localStorage.getItem('gym')||'{"s":[],"d":null}'),W=null,V={p:'home'};
-const save=()=>{try{localStorage.setItem('gym',JSON.stringify(db))}catch(e){}};
+const persist=()=>{try{localStorage.setItem('gym',JSON.stringify(db))}catch(e){}},save=()=>{persist();sched()};db.tomb=db.tomb||{};
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>iso(new Date()),dt=s=>new Date(s+'T12:00');
 const mon=s=>{const d=dt(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
@@ -104,7 +104,7 @@ const stat=s=>s.st=='plan'?'Planificado':has2(s)?Object.values(s.ex).filter(x=>x
 const wkSel=c=>`<div class=wk>${[1,2,3].map(n=>`<button data-a=wk data-n=${n} class="${c==n?'on':''}">Semana ${n}</button>`).join('')}</div>`;
 function nxt(){const n=db.s.filter(s=>s.st=='plan').sort(cmp)[0];return n?`<div class=card><b>Próximo: ${lg(n.date)} · Día ${n.day}</b><div class=bar><button class=pri data-a=startp data-id=${n.id}>Empezar Día ${n.day}</button></div></div>`:''}
 function home(){const wk=mon(today()),ss=db.s.filter(s=>mon(s.date)==wk&&s.st!='plan');
-return '<h1>Gym</h1>'+(db.d?`<div class=card><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`:'')+
+return '<h1>Gym</h1><small id=sy>'+syncLine()+'</small>'+(db.d?`<div class=card><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`:'')+
 `<div class=card><b>Esta semana: ${ss.length} entrenamiento${ss.length==1?'':'s'}</b><div class=chips>${[...'ABCD'].map(k=>`<span class="${ss.some(s=>s.day==k)?'on':''}">${k}</span>`).join('')}</div></div>${nxt()}<h2>Semana de entrenamiento</h2>${wkSel(db.w||1)}<h2>Elegí tu entrenamiento</h2>`+
 [...'ABCD'].map(k=>{const l=db.s.filter(s=>s.day==k&&s.st!='plan').sort(cmp).at(-1),n=D[k].e.length;
 return `<div class=card><div class=row><div class=letter>${k}</div><div><b>${D[k].t}</b><br><small>${l?'Último: '+lg(l.date)+' · '+stat(l):n+' ejercicios · sin sesiones'}</small></div></div><div class=bar><button class=pri data-a=start data-d=${k}>Empezar Día ${k}</button></div></div>`}).join('')}
@@ -125,13 +125,13 @@ return `<svg viewBox="0 0 320 ${H}"><polyline fill="none" stroke="#0b6b73" strok
 function exv(){const e=D[V.d].e[V.i],m=e[1],ss=db.s.filter(s=>s.day==V.d&&s.ex[V.i]&&s.ex[V.i].sets.some(has)).sort(cmp);
 const mk=f=>ss.map(s=>({d:s.date,v:Math.max(0,...s.ex[V.i].sets.map(a=>num(a[f])||0))}));
 return `<header><button data-a=pback>‹</button><div><b>${e[0]}</b><small>Día ${V.d} · ${e[3]}</small></div></header><h2>Planificación (PDF)</h2>${e[5].length?e[5].map(h=>`<p class=n>${h}</p>`).join(''):`<p class=n>${e[3]}</p>`}`+(ss.length?(U[m][0]?'<h2>Peso máximo (kg)</h2>'+chart(mk('k'))+'<h2>Repeticiones (mejor serie)</h2>':'<h2>Mejor serie ('+U[m][1]+')</h2>')+chart(mk('r'))+'<h2>Plan vs. real</h2><table>'+ss.slice().reverse().map(s=>`<tr><td>${sh(s.date)}<br><small>${s.wk?'S'+s.wk:''}</small></td><td><small>Plan: ${s.wk&&e[5][s.wk-1]||'–'}</small><br>Real: ${sum(s.ex[V.i],m)}</td></tr>`).join('')+'</table>':'<p class=l>Sin registros todavía. Completá este ejercicio en un entrenamiento para ver su evolución.</p>')}
-function render(){const y=scrollY,a=$('#app');a.innerHTML=W?work():V.p=='hist'?hist():V.p=='prog'?prog():V.p=='exv'?exv():V.p=='xs'?xs():home();
-$('#nav').style.display=W||V.p=='exv'||V.p=='xs'?'none':'flex';$('#nav').innerHTML=[['home','Inicio'],['hist','Historial'],['prog','Progreso']].map(([k,n])=>`<button data-a=nav data-p=${k} class="${V.p==k?'on':''}">${n}</button>`).join('');scrollTo(0,y)}
+function render(){const y=scrollY,a=$('#app');a.innerHTML=W?work():V.p=='hist'?hist():V.p=='prog'?prog():V.p=='exv'?exv():V.p=='xs'?xs():V.p=='acc'?acc():home();
+$('#nav').style.display=W||V.p=='exv'||V.p=='xs'?'none':'flex';$('#nav').innerHTML=[['home','Inicio'],['hist','Historial'],['prog','Progreso'],['acc','Cuenta']].map(([k,n])=>`<button data-a=nav data-p=${k} class="${V.p==k?'on':''}">${n}</button>`).join('');scrollTo(0,y)}
 const $=s=>document.querySelector(s),go=p=>{V={p};W=null;scrollTo(0,0);render()};
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const req=(m,s)=>(!U[m][0]||String(s.k).trim()!=='')&&String(s.r).trim()!=='';
 function fix(i){const x=W.ex[i],m=D[W.day].e[i][1];x.sets.forEach(s=>s.ok=req(m,s)?1:0);x.done=x.sets.length&&x.sets.every(s=>s.ok)?1:0}
-document.addEventListener('input',e=>{const t=e.target,a=t.dataset.a;if(!W)return;if(a=='date'&&t.value)W.date=t.value;else if(a=='nt')W.ex[t.dataset.i].n=t.value;else if(a=='sn')W.note=t.value;else if(a=='in'){const i=t.dataset.i,j=+t.dataset.j,x=W.ex[i];x.sets[j][t.dataset.f]=t.value;fix(i);const r=t.closest('.s'),k=x.sets[j].ok;r.classList.toggle('ok',!!k);r.querySelector('i').textContent=k?'✓':j+1;t.closest('section').classList.toggle('ok',!!x.done)}else return;if(!W.edit)db.d=W;save()});
+document.addEventListener('input',e=>{const t=e.target,a=t.dataset.a;if(!W)return;if(a=='date'&&t.value)W.date=t.value;else if(a=='nt')W.ex[t.dataset.i].n=t.value;else if(a=='sn')W.note=t.value;else if(a=='in'){const i=t.dataset.i,j=+t.dataset.j,x=W.ex[i];x.sets[j][t.dataset.f]=t.value;fix(i);const r=t.closest('.s'),k=x.sets[j].ok;r.classList.toggle('ok',!!k);r.querySelector('i').textContent=k?'✓':j+1;t.closest('section').classList.toggle('ok',!!x.done)}else return;if(!W.edit){db.d=W;db.du=Date.now()}save()});
 function toast(m){const t=$('#toast');t.textContent=m;t.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',3000)}
 async function cp(t){try{await navigator.clipboard.writeText(t);return 1}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();a.setSelectionRange(0,1e6);let ok=0;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 const cur=()=>db.s.find(x=>x.id==V.id),dm=s=>{const d=dt(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()},F=v=>String(v).trim().replace(',','.');
@@ -161,32 +161,66 @@ const n=5+2*pg.length,x0=o.length;o+=`xref\n0 ${n}\n0000000000 65535 f \n`+off.s
 return Uint8Array.from(o,c=>c.charCodeAt(0))}
 function dlpdf(s){const f=new File([pdf(txt(s).split('\n'))],`Entrenamiento-${s.day}-${s.date}.pdf`,{type:'application/pdf'});
 if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:f.name}).catch(()=>{});else{const u=URL.createObjectURL(f);window.open(u,'_blank')||(location.href=u)}}
+// ---------- Sincronización (Supabase vía REST, sin librerías) ----------
+const SB={url:'',key:''};
+const SBc=()=>JSON.parse(localStorage.getItem('gym_sb')||'null')||SB;
+let AU=JSON.parse(localStorage.getItem('gym_auth')||'null'),SY={},SH;
+const sched=()=>{if(AU){clearTimeout(SH);SH=setTimeout(sync,2500)}};
+const syncLine=()=>!AU?'Sin cuenta · datos solo en este dispositivo':({sync:'Sincronizando…',ok:'✓ Sincronizado '+new Date(SY.t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),off:'Sin conexión · cambios guardados, pendientes de sincronizar',err:'Error de sincronización: '+(SY.msg||'')}[SY.st]||'');
+const setAU=(j,e)=>{AU={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1e3,uid:j.user.id,em:e||(AU&&AU.em)};localStorage.setItem('gym_auth',JSON.stringify(AU))};
+async function auth(k){const c=SBc(),e=$('#em').value.trim(),p=$('#pw').value;try{const r=await fetch(c.url+(k=='reg'?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}),j=await r.json();if(!r.ok||!j.access_token){toast(k=='reg'&&r.ok?'Cuenta creada. Confirmá el email y después iniciá sesión':(j.error_description||j.msg||'No se pudo iniciar sesión'));return}setAU(j,e);render();sync()}catch(x){toast('Sin conexión')}}
+async function tok(){if(AU.exp-Date.now()<6e4){const c=SBc(),r=await fetch(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:AU.rt})});if(r.status==400||r.status==401){AU=null;localStorage.removeItem('gym_auth');throw new Error('Volvé a iniciar sesión')}if(!r.ok)throw new Error('auth '+r.status);setAU(await r.json())}return AU.at}
+async function api(p,o={}){const c=SBc(),r=await fetch(c.url+p,{...o,headers:{apikey:c.key,Authorization:'Bearer '+await tok(),'Content-Type':'application/json',...(o.h||{})}}),t=await r.text();if(!r.ok)throw new Error(r.status+' '+t.slice(0,100));return t?JSON.parse(t):null}
+const UP={method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'}};
+async function sync(){if(!AU||SY.busy||!SBc().url)return;SY.busy=1;SY.st='sync';let ch=0;
+try{if(!localStorage.getItem('gym_backup'))localStorage.setItem('gym_backup',localStorage.getItem('gym')||'{}');
+db.s.forEach(s=>{if(!s.u)s.u=s.id>1e12?s.id:(has2(s)||s.wk||s.note?Date.now():1)});
+const rs=await api('/rest/v1/sessions?select=id,u,deleted,data'),rm=new Map(rs.map(r=>[+r.id,r])),push=[],ids=new Set([...db.s.map(s=>s.id),...Object.keys(db.tomb).map(Number),...rm.keys()]);
+ids.forEach(id=>{const l=db.s.find(s=>s.id==id),lt=db.tomb[id],lu=l?l.u:lt||0,r=rm.get(id),ru=r?+r.u:-1;
+if(lu>ru)push.push(l?{id,u:l.u,day:l.day,date:l.date,deleted:false,data:l}:{id,u:lt,deleted:true,data:null});
+else if(ru>lu){ch=1;if(W&&W.edit&&W.id==id)toast('Esta sesión se modificó en otro dispositivo; al guardar prevalece tu versión');if(r.deleted){db.s=db.s.filter(s=>s.id!=id);db.tomb[id]=ru}else{const o=Object.assign({},r.data,{id,u:ru}),k=db.s.findIndex(s=>s.id==id);k<0?db.s.push(o):db.s[k]=o;delete db.tomb[id]}}});
+const st=(await api('/rest/v1/state?select=*'))[0];let sp=0;
+if(st){if(+st.du>(db.du||0)){db.d=st.draft;db.du=+st.du;ch=1;if(W&&!W.edit)W=db.d||null}else if((db.du||0)>+st.du)sp=1;
+if(+st.wu>(db.wu||0)){db.w=st.week;db.wu=+st.wu;ch=1}else if((db.wu||0)>+st.wu)sp=1}else sp=(db.du||db.wu)?1:0;
+if(push.length)await api('/rest/v1/sessions?on_conflict=user_id,id',{...UP,body:JSON.stringify(push.map(x=>({...x,user_id:AU.uid})))});
+if(sp)await api('/rest/v1/state?on_conflict=user_id',{...UP,body:JSON.stringify([{user_id:AU.uid,draft:db.d,du:db.du||0,week:db.w||1,wu:db.wu||0}])});
+if(push.length){const v=new Map((await api('/rest/v1/sessions?select=id,u')).map(x=>[+x.id,+x.u]));db.mig={n:db.s.length,ok:db.s.every(s=>v.has(s.id)&&v.get(s.id)>=s.u),t:Date.now()}}
+persist();SY={st:'ok',t:Date.now()}}
+catch(e){SY={st:navigator.onLine===false||/fetch|network|Failed/i.test(e.message)?'off':'err',msg:e.message}}
+SY.busy=0;const q=$('#sy');if(q)q.textContent=syncLine();if(ch&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))render()}
+addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(!document.hidden)sync()},2e4);
+function acc(){const c=SBc();return '<h1>Cuenta</h1>'+(!c.url||!c.key?`<div class=card><b>Conectar Supabase</b><p class=n>Pegá la URL y la clave anon (public) de tu proyecto.</p><input id=sbu placeholder="https://xxxx.supabase.co" style="font-size:16px;margin-top:8px"><input id=sbk placeholder="anon key" style="font-size:16px;margin-top:8px"><div class=bar><button class=pri data-a=cfg>Guardar</button></div></div>`:!AU?`<div class=card><input id=em type=email placeholder="Email" autocapitalize=off><input id=pw type=password placeholder="Contraseña (mín. 6)" style="margin-top:8px"><div class=r><button class=pri data-a=lin>Iniciar sesión</button><button data-a=reg>Crear cuenta</button></div></div>`:`<div class=card><b>${esc(AU.em||'')}</b><p id=sy class=l>${syncLine()}</p>${db.mig?`<p class=l>Migración: ${db.mig.ok?'verificada ✓':'REVISAR'} · ${db.mig.n} sesiones en la nube</p>`:''}<div class=r><button class=pri data-a=syn>Sincronizar ahora</button><button data-a=lout>Cerrar sesión</button></div></div>`)+`<h2>Copia de seguridad</h2><div class=r><button data-a=bk>Exportar copia completa</button></div><p class=l>Antes de sincronizar por primera vez se guarda una copia de tus datos locales dentro de la app. Tus datos locales nunca se borran.</p>`}
 function xs(){const s=cur();if(!s)return '';return `<header><button data-a=xb>‹</button><div><b>Exportar sesión</b><small>Día ${s.day} · ${lg(s.date)}${s.wk?' · Semana '+s.wk:''}</small></div></header><button class=pri data-a=cg>Copiar para ChatGPT</button><div class=r><button data-a=xt>Texto / nota</button><button data-a=xp>PDF</button></div><h2>Vista previa</h2><pre>${esc(txt(s))}</pre>`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT')return;const a=t.dataset.a,i=t.dataset.i,j=t.dataset.j,x=W&&W.ex[i];
 if(a=='nav')return go(t.dataset.p);
 if(a=='start'){if(db.d&&!confirm('Hay una sesión en curso. ¿Reemplazarla?'))return;W=blank(t.dataset.d,db.w||1);db.d=W;save()}
 else if(a=='startp'){if(db.d&&!confirm('Hay una sesión en curso. ¿Reemplazarla?'))return;const p=db.s.find(s=>s.id==t.dataset.id);W=blank(p.day,db.w||1);W.id=p.id;W.date=p.date;db.d=W;save()}
-else if(a=='wk'){const n=+t.dataset.n;db.w=n;if(W){W.wk=n;D[W.day].e.forEach((e,q)=>{const z=W.ex[q],p=pl(W.day,q,n),c=(p&&p[1])||e[2];if(!z.sets.some(s=>has(s)||s.ok)){while(z.sets.length<c)z.sets.push({k:'',r:'',ok:0});z.sets.length=c}});if(!W.edit)db.d=W}save()}
+else if(a=='wk'){const n=+t.dataset.n;db.w=n;db.wu=Date.now();if(W){W.wk=n;D[W.day].e.forEach((e,q)=>{const z=W.ex[q],p=pl(W.day,q,n),c=(p&&p[1])||e[2];if(!z.sets.some(s=>has(s)||s.ok)){while(z.sets.length<c)z.sets.push({k:'',r:'',ok:0});z.sets.length=c}});if(!W.edit)db.d=W}save()}
 else if(a=='resume')W=db.d;
-else if(a=='disc'){if(!confirm('¿Descartar la sesión en curso?'))return;db.d=null;save()}
+else if(a=='disc'){if(!confirm('¿Descartar la sesión en curso?'))return;db.d=null;db.du=Date.now();save()}
 else if(a=='back'){save();W=null}
 else if(a=='rep'){const m=D[W.day].e[i][1],o=x.sets[j];if(!req(m,o)){toast('Completá primero esta serie');return}for(let q=+j+1;q<x.sets.length;q++){if(U[m][0])x.sets[q].k=o.k;x.sets[q].r=o.r}fix(i)}
 else if(a=='add'){x.sets.push({k:'',r:'',ok:0});fix(i)}
 else if(a=='rm'&&x.sets.length>1){x.sets.pop();fix(i)}
-else if(a=='fin'||a=='xe'){const ed=W.edit,o=Object.assign({},W);delete o.edit;o.st='done';db.s=db.s.filter(s=>s.id!=W.id);o.id=W.id||Date.now();db.s.push(o);if(!ed)db.d=null;save();W=null;V=a=='xe'||!ed?{p:'xs',id:o.id}:{p:'hist'}}
+else if(a=='fin'||a=='xe'){const ed=W.edit,o=Object.assign({},W);delete o.edit;o.st='done';o.u=Date.now();db.s=db.s.filter(s=>s.id!=W.id);o.id=W.id||Date.now();db.s.push(o);if(!ed){db.d=null;db.du=Date.now()}save();W=null;V=a=='xe'||!ed?{p:'xs',id:o.id}:{p:'hist'}}
 else if(a=='xb')V={p:'hist'};
+else if(a=='cfg'){const u=$('#sbu').value.trim().replace(/\/+$/,''),k=$('#sbk').value.trim();if(!/^https:\/\/.+/.test(u)||!k){toast('URL o clave inválidas');return}localStorage.setItem('gym_sb',JSON.stringify({url:u,key:k}))}
+else if(a=='lin'||a=='reg'){auth(a);return}
+else if(a=='lout'){AU=null;localStorage.removeItem('gym_auth');SY={}}
+else if(a=='syn'){sync();return}
+else if(a=='bk'){const j=JSON.stringify(db);navigator.share?navigator.share({title:'Copia Gym',text:j}).catch(()=>{}):cp(j).then(()=>toast('Copia copiada'));return}
 else if(a=='cg'){cp(txt(cur(),1)).then(k=>toast(k?'¡Entrenamiento copiado! Ya podés pegarlo en ChatGPT':'No se pudo copiar'));return}
 else if(a=='xt'){const q=cur();navigator.share?navigator.share({title:'Entrenamiento '+q.day,text:txt(q)}).catch(()=>{}):cp(txt(q)).then(()=>toast('Texto copiado'));return}
 else if(a=='xp'){dlpdf(cur());return}
-else if(a=='del'){if(!confirm('¿Eliminar esta sesión?'))return;db.s=db.s.filter(s=>s.id!=W.id);save();W=null;V={p:'hist'}}
+else if(a=='del'){if(!confirm('¿Eliminar esta sesión?'))return;db.s=db.s.filter(s=>s.id!=W.id);db.tomb[W.id]=Date.now();save();W=null;V={p:'hist'}}
 else if(a=='open'){W=Object.assign({edit:true},JSON.parse(JSON.stringify(db.s.find(s=>s.id==t.dataset.id))))}
 else if(a=='exv')V={p:'exv',d:t.dataset.d,i:+i};
 else if(a=='pback')V={p:'prog'};
 else if(a=='exp'){const j=JSON.stringify(db.s);navigator.share?navigator.share({text:j}).catch(()=>{}):navigator.clipboard.writeText(j).then(()=>alert('Copiado al portapapeles'));return}
 else if(a=='imp'){const r=prompt('Pegá aquí tu copia de seguridad (reemplaza el historial actual):');if(r){try{db.s=JSON.parse(r);save()}catch(x){alert('El texto no es válido')}}}
-if(W&&!W.edit)db.d=W;save();render()});
+if(W&&!W.edit){db.d=W;db.du=Date.now()}save();render()});
 if(db.d&&!db.d.ex)db.d=null;
 if(!db.seed){[[1,'2026-12-04','C'],[2,'2026-12-06','A'],[3,'2026-12-07','B'],[4,'2026-12-08','C'],[5,'2026-12-09','D']].forEach(([id,date,day])=>{if(!db.s.some(s=>s.date==date&&s.day==day)){const o=blank(day,0);delete o.edit;o.id=id;o.date=date;o.st=id==5?'plan':'done';db.s.push(o)}});db.seed=1;save()}
-render();
+render();sync();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
