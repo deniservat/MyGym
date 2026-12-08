@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Gym</title>
+<style>
+:root{--bg:#f6f5f1;--ink:#16211f;--mut:#6b7774;--ac:#0b6b73;--ok:#1f8a4c;--card:#fff;--ln:#e1e0da}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,system-ui,sans-serif}
+#app{padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 96px);max-width:560px;margin:auto}
+h1{font-size:30px;margin:6px 0 14px}h2{font-size:15px;color:var(--mut);margin:22px 0 8px;font-weight:600}
+small,.l{color:var(--mut);font-size:14px}p{margin:6px 0}
+button{font:inherit;color:inherit;background:#ecebe5;border:0;border-radius:12px;min-height:48px;padding:0 16px}
+button.pri{background:var(--ac);color:#fff;font-weight:600;width:100%}button.dng{background:#fbe6e3;color:#a3281b;width:100%;margin-top:8px}
+.card,.c{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}.row>div{flex:1}
+.letter{width:48px;height:48px;border-radius:14px;background:var(--ac);color:#fff;font-weight:700;font-size:22px;display:grid;place-items:center}
+.chips{display:flex;gap:8px;margin-top:8px}.chips span{width:44px;height:44px;border-radius:12px;background:#ecebe5;display:grid;place-items:center;font-weight:600;color:var(--mut)}
+.chips span.on{background:var(--ok);color:#fff}
+header{display:flex;gap:10px;align-items:center;margin-bottom:12px}header>div{flex:1}header b{font-size:20px;display:block}
+header input{width:150px}
+.c.ok{border-color:var(--ok);background:#f2faf5}
+.h{display:flex;gap:12px;align-items:flex-start}.h>div{flex:1}.h b{font-size:18px}.h small{display:block}
+.chk{width:44px;min-width:44px;height:44px;padding:0;border:2px solid var(--ln);background:#fff;font-size:22px;color:#fff}.ok .chk{background:var(--ok);border-color:var(--ok)}
+.n{font-size:14px;color:var(--mut)}
+.s{display:grid;grid-template-columns:28px 1fr 1fr 52px;gap:8px;align-items:center;margin-top:8px}.s.t{grid-template-columns:28px 1fr 52px}
+.s i{font-style:normal;color:var(--mut);text-align:center}.s.hd span{font-size:13px;color:var(--mut);text-align:center}
+input{font:inherit;font-size:20px;width:100%;height:50px;border:1px solid var(--ln);border-radius:12px;padding:0 10px;text-align:center;background:#fff;color:var(--ink)}
+input::placeholder{color:#b4bbb8}
+.s button{min-width:52px;height:50px;padding:0;background:#fff;border:2px solid var(--ln);color:transparent;font-size:22px}.s.ok button{background:var(--ok);border-color:var(--ok);color:#fff}
+.r{display:flex;gap:8px;margin-top:10px}.r button{flex:1;min-height:44px;font-size:15px}
+details{margin-top:10px;font-size:14px;color:var(--mut)}summary{min-height:32px}
+.bar{margin-top:16px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(246,245,241,.96);border-top:1px solid var(--ln);padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);gap:6px}
+nav button{flex:1;background:none;font-size:15px}nav button.on{background:#e3ecec;color:var(--ac);font-weight:700}
+svg{width:100%;height:auto;background:#fff;border:1px solid var(--ln);border-radius:12px;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:8px 4px;border-bottom:1px solid var(--ln)}
+.hi{width:100%;text-align:left;margin-bottom:8px;background:var(--card);border:1px solid var(--ln)}
+.pl{background:#e3eeee;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:15px}.wk{display:flex;gap:8px;margin:8px 0 12px}.wk button{flex:1}.wk button.on{background:var(--ac);color:#fff;font-weight:700}
+</style></head><body><div id="app"></div><nav id="nav"></nav>
+<script>
+const D={
+A:{t:'Glúteos: fuerza e hipertrofia',e:[
+['Barbell Hip Thrust','kr',4,'4 × 8–12','Descanso: 2 minutos. Últimas 2-3 repeticiones difíciles, pero sin arquear la espalda al final.',['Semana 1: 20 kg × 4 × 12 👍','Semana 2: 20 kg × 4 × 12','Semana 3: 22.5 kg × 4 × 12']],
+['Romanian Deadlift','kr',3,'3 × 10–12','Descanso: 90–120 segundos. Bajada controlada, recorrido hasta donde puedas mantener la columna neutra. Si aparece molestia lumbar, lo reemplazamos por pull-through.',['Semana 1: 17.5 kg × 3 × 12 👍','Semana 2: 17.5 kg × 3 × 12','Semana 3: 20 kg × 3 × 10']],
+['Bulgarian Split Squat','kr',3,'2–3 × 8–10 por pierna','Empezaría con 4–6 kg por mancuerna, o menos si hace falta. Prioridad: estabilidad, profundidad y técnica. No ego lifting.',['Semana 1: 6 kg de un solo lado, la otra mano en la pared × 3 × 8 👍','Semana 2: 6 kg × 3 × 10','Semana 3: 6 kg × 3 × 10']],
+['Cable Kickback','kr',3,'2–3 × 12–15 por pierna','Pausa de un segundo en la contracción.',['Semana 1: 1 × 12 x 8.75kg 👍 a la 2da le baje a 6.25 para poder subir y pausar arriba','Semana 2: 3 × 12 x 6.25','Semana 3: 3 × 15 x 6.25']],
+['Cable Abduction','kr',2,'2 × 15 por pierna','Controlando el movimiento, sin balancear el torso.',['Semana 1: 2 × 15 x 6.25kg 👍','Semana 2: 2 × 17','Semana 3: 2 × 20']],
+['Pallof Press','kr',3,'3 × 10–12 por lado','Core antirotacional.',['Semana 1: 3 × 10 x 6.25kg 👍','Semana 2: 3 × 10 x 6.25kg','Semana 3: 3 × 10 x 6.25kg (aumentar peso si puedo)']]]},
+B:{t:'Torso + core',e:[
+['Lat Pulldown','kr',3,'3 × 10–12','Podés progresar desde tus 25–33 kg, según la máquina.',['Semana 1: 26 kg × 3 × 12 👍','Semana 1: 26 kg × 3 × 12','Semana 3: 33 kg × 3 × 10, si podés mantener la técnica.']],
+['Dumbbell Chest Press','kr',3,'3 × 10–12','Progresá gradualmente desde los 4 kg si la técnica es buena.',['Semana 1: 4 kg × 3 × 12 👍','Semana 2: 4 kg × 3 × 12','Semana 3: 5 kg × 3 × 10, si está disponible y controlás el movimiento.']],
+['DB Shoulder Press','kr',2,'2 × 10–12','Liviano. No quiero que este ejercicio te genere tensión en el trapecio.',['Semana 1: 4 kg × 3 x 12 👍','Semana 2: 4 kg × 2 × 12 no forzar el cuello al pedo','Semana 3: 4 kg × 2 × 12']],
+['Lateral Raises','kr',3,'2–3 × 12–15','Mantené los pesos que podés controlar sin encoger los hombros.',['Semana 1: 2 kg × 3 × 12 (en este con mas peso se me tensiona el cuello) 👍','Semana 2: 2 kg × 3 × 15','Semana 3: 2 kg × 3 × 15']],
+['Remo Unilateral en Polea','kr',3,'3 × 10–12 por lado','Una alternativa al remo sentado.',['Semana 1: 6.25kg x 3 x 12 👍','Semana 2: 6.25kg x 3 x 12','Semana 3: 6.25kg x 3 x 12']],
+['Dead Bug','kr',2,'2 × 10–12','Controlando la zona lumbar contra el suelo.',['Semana 1: 3kg × 2 × 10 👍','Semana 2: 3kg × 2 × 10','Semana 3: 3kg × 2 × 10']],
+['Bird Dog','r',2,'2 × 10–12','',['Semana 1: 2 × 10 👍','Semana 2: 2 × 12','Semana 3: 3 × 10']]]},
+C:{t:'Glúteos + piernas + core dinámico',e:[
+['Leg Press','kr',3,'3 × 10–12','Pies ligeramente más altos y una posición cómoda para trabajar glúteos. No bajes tanto como para que la pelvis se despegue del respaldo.',['Semana 1: 50 kg × 3 × 10 👍','Semana 2: 50 kg × 3 × 12','Semana 3: 55 kg × 3 × 10, si la máquina permite ese incremento.']],
+['Abduction Machine','kr',3,'3 × 15–20','Acá sí podés buscar bastante fatiga muscular.',['Semana 1: 60 kg × 3 × 20 | Hay 65kg 👍','Semana 2: 60 kg × 3 × 18','Semana 3: 60 kg × 3 × 20']],
+['Cable Pull-Through','kr',2,'2 × 12–15','Alternativa de bisagra de cadera con carga moderada. Si la zona lumbar está sensible, lo salteamos.',['Semana 1: 11.25 kg × 2 × 12 👍 no me dolio lumbar, peso podria ser mas pero esta bien x ahora','Semana 2: 11.25 kg × 2 × 15','Semana 3: 13.75 kg × 2 × 12']],
+['Cable Woodchop','kr',2,'2 × 10 por lado','Rotación controlada, peso liviano. Te explico abajo por qué lo incorporaría.',['Semana 1: 6.25 x 2 x 10. 👍','Semana 2: 6.25 x 2 x 10.','Semana 3: 6.25 x 2 x 12']],
+['Hip Thrust','kr',3,'3 × 10–12','Un poco más liviano que el día A. Enfocamos en contracción y recorrido. Siempre condicionado a que sea indoloro.',['Semana 1: 17.5 kg × 3 × 10 | me gusto este peso xq mantengo tecnica y me puedo quedar arriba 👍','Semana 2: 17.5 kg × 3 × 12','Semana 3: 20 kg × 3 × 10']],
+['Side Plank','t',2,'2 × 20–40 segundos por lado','Estabilidad lateral del core.',['Semana 1: 20 segundos por lado 👍','Semana 2: 30 segundos','Semana 3: 40 segundos']]]},
+D:{t:'Core, brazos y surf',e:[
+['Pallof Press Hold','kt',3,'3 × 20–30 segundos por lado','Carga moderada. Brazos extendidos, pelvis y torso quietos.',['Semana 1: 3 × 20–30','Semana 2: 3 × 20–30','Semana 3: 3 × 20–30']],
+['Cable Woodchop','kr',2,'2 × 10 por lado','Carga liviana. Rotación controlada del torso, sin tirar de la zona lumbar.',['Semana 1: 2 × 10 por lado.','Semana 2: 2 × 10 por lado.','Semana 3: 2 × 10 por lado.']],
+['Side Plank','t',2,'2 × 25–40 segundos por lado','Progresamos desde tu rutina C.',['Semana 1: 2 × 25–40 segundos por lado.','Semana 2: 2 × 25–40 segundos por lado.','Semana 3: 2 × 25–40 segundos por lado.']],
+['Bird Dog','r',2,'2 × 10 por lado','Pausa de 2 segundos con brazo y pierna extendidos.',[]],
+['Biceps Curl','kr',3,'3 × 10–12','Mancuernas, movimiento controlado.',[]],
+['Hammer Curl','kr',2,'2 × 10–12','Trabaja bíceps y braquial, además de antebrazos.',[]],
+['Cable Triceps Pushdown','kr',3,'3 × 12–15','Codos pegados al cuerpo, sin encoger los hombros.',[]],
+['Surf Pop-up Drill','r',3,'3 × 5 repeticiones','Practicá el movimiento de pasar de tumbada a posición de surf, con control. Podés empezar desde una posición elevada si necesitás adaptar el movimiento.',[]],
+['Shoulder External Rotation con banda','r',2,'2 × 15 por lado','Para trabajar los rotadores externos del hombro.',[]],
+['Plank Shoulder Taps','r',2,'2 × 8–10 por lado','Solo si podés mantener la pelvis estable y sin molestias lumbares.',[]]]}};
+ // Plan estructurado [kg, series, reps/seg] por semana 1-3 (fuente: PDF)
+const PL={A:[[[20,4,12],[20,4,12],[22.5,4,12]],[[17.5,3,12],[17.5,3,12],[20,3,10]],[[6,3,8],[6,3,10],[6,3,10]],[[8.75,1,12],[6.25,3,12],[6.25,3,15]],[[6.25,2,15],['',2,17],['',2,20]],[[6.25,3,10],[6.25,3,10],[6.25,3,10]]],
+B:[[[26,3,12],[26,3,12],[33,3,10]],[[4,3,12],[4,3,12],[5,3,10]],[[4,3,12],[4,2,12],[4,2,12]],[[2,3,12],[2,3,15],[2,3,15]],[[6.25,3,12],[6.25,3,12],[6.25,3,12]],[[3,2,10],[3,2,10],[3,2,10]],[['',2,10],['',2,12],['',3,10]]],
+C:[[[50,3,10],[50,3,12],[55,3,10]],[[60,3,20],[60,3,18],[60,3,20]],[[11.25,2,12],[11.25,2,15],[13.75,2,12]],[[6.25,2,10],[6.25,2,10],[6.25,2,12]],[[17.5,3,10],[17.5,3,12],[20,3,10]],[['',2,20],['',2,30],['',2,40]]],
+D:[[['',3,'20–30'],['',3,'20–30'],['',3,'20–30']],[['',2,10],['',2,10],['',2,10]],[['',2,'25–40'],['',2,'25–40'],['',2,'25–40']]]};
+const pl=(d,i,w)=>w&&PL[d][i]&&PL[d][i][w-1]||null;
+const U={kr:['kg','reps'],r:[0,'reps'],kt:['kg','seg'],t:[0,'seg']};
+let db=JSON.parse(localStorage.getItem('gym')||'{"s":[],"d":null}'),W=null,V={p:'home'};
+const save=()=>{try{localStorage.setItem('gym',JSON.stringify(db))}catch(e){}};
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date()),dt=s=>new Date(s+'T12:00');
+const mon=s=>{const d=dt(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const fmt=(s,o)=>dt(s).toLocaleDateString('es',o);
+const sh=s=>fmt(s,{day:'numeric',month:'numeric'}),lg=s=>fmt(s,{weekday:'long',day:'numeric',month:'numeric'});
+const cmp=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id;
+const has=a=>a.k!==''&&a.k!=null||a.r!==''&&a.r!=null;
+const num=v=>parseFloat(String(v).replace(',','.'));
+const blank=(day,wk)=>({id:0,day,wk,date:today(),edit:false,ex:Object.fromEntries(D[day].e.map((e,i)=>[i,{done:0,sets:Array.from({length:(pl(day,i,wk)||[0,e[2]])[1]||e[2]},()=>({k:'',r:'',ok:0}))}]))});
+function last(day,i){return db.s.filter(s=>s.day==day&&s.id!=W.id&&(s.date<W.date||!W.edit)&&s.ex[i]&&s.ex[i].sets.some(has)).sort(cmp).at(-1)}
+function sum(x,m){return x.sets.filter(has).map(a=>(U[m][0]&&a.k!==''?a.k+'kg×':'')+(a.r!==''?a.r:'')+(m=='t'||m=='kt'?'s':'')).join(', ')}
+const has2=s=>Object.values(s.ex).some(x=>x.done||x.sets.some(has));
+const stat=s=>s.st=='plan'?'Planificado':has2(s)?Object.values(s.ex).filter(x=>x.done).length+'/'+D[s.day].e.length+' ejercicios':'completado · sin resultados cargados';
+const wkSel=c=>`<div class=wk>${[1,2,3].map(n=>`<button data-a=wk data-n=${n} class="${c==n?'on':''}">Semana ${n}</button>`).join('')}</div>`;
+function nxt(){const n=db.s.filter(s=>s.st=='plan').sort(cmp)[0];return n?`<div class=card><b>Próximo: ${lg(n.date)} · Día ${n.day}</b><div class=bar><button class=pri data-a=startp data-id=${n.id}>Empezar Día ${n.day}</button></div></div>`:''}
+function home(){const wk=mon(today()),ss=db.s.filter(s=>mon(s.date)==wk&&s.st!='plan');
+return '<h1>Gym</h1>'+(db.d?`<div class=card><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`:'')+
+`<div class=card><b>Esta semana: ${ss.length} entrenamiento${ss.length==1?'':'s'}</b><div class=chips>${[...'ABCD'].map(k=>`<span class="${ss.some(s=>s.day==k)?'on':''}">${k}</span>`).join('')}</div></div>${nxt()}<h2>Semana de entrenamiento</h2>${wkSel(db.w||1)}<h2>Elegí tu entrenamiento</h2>`+
+[...'ABCD'].map(k=>{const l=db.s.filter(s=>s.day==k&&s.st!='plan').sort(cmp).at(-1),n=D[k].e.length;
+return `<div class=card><div class=row><div class=letter>${k}</div><div><b>${D[k].t}</b><br><small>${l?'Último: '+lg(l.date)+' · '+stat(l):n+' ejercicios · sin sesiones'}</small></div></div><div class=bar><button class=pri data-a=start data-d=${k}>Empezar Día ${k}</button></div></div>`}).join('')}
+function work(){const d=D[W.day];
+return `<header><button data-a=back>‹</button><div><b>Día ${W.day}</b><small>${d.t}</small></div><input type=date value="${W.date}" data-a=date></header>${wkSel(W.wk)}`+d.e.map((e,i)=>{const x=W.ex[i],u=U[e[1]],L=last(W.day,i),two=u[0]?'':' t';
+return `<section class="c${x.done?' ok':''}"><div class=h><button class=chk data-a=ex data-i=${i}>✓</button><div><b>${e[0]}</b><small>${e[3]}</small></div></div>${W.wk?`<div class=pl><b>Plan S${W.wk}:</b> ${e[5][W.wk-1]||e[3]+' (el PDF no trae objetivo para esta semana)'}</div>`:'<p class=l>Elegí la semana para ver el plan.</p>'}${e[4]?`<p class=n>${e[4]}</p>`:''}${L?`<p class=l>Última vez (${sh(L.date)}): ${sum(L.ex[i],e[1])}</p>`:''}
+<div class="s hd${two}"><span></span>${u[0]?'<span>kg</span>':''}<span>${u[1]}</span><span></span></div>`+
+x.sets.map((s,j)=>{const p=L?(L.ex[i].sets[j]||L.ex[i].sets.at(-1)):{};const f=(k,ph,v)=>`<input inputmode=${k=='k'?'decimal':'numeric'} placeholder="${ph}" value="${v}" data-a=in data-i=${i} data-j=${j} data-f=${k}>`;
+return `<div class="s${s.ok?' ok':''}${two}"><i>${j+1}</i>${u[0]?f('k',p.k||'',s.k):''}${f('r',p.r||'',s.r)}<button data-a=set data-i=${i} data-j=${j}>✓</button></div>`}).join('')+
+`<div class=r><button data-a=add data-i=${i}>+ Serie</button><button data-a=rm data-i=${i}>− Serie</button></div>${e[5].length?`<details><summary>Notas de tu rutina (semanas 1–3)</summary>${e[5].map(h=>`<p>${h}</p>`).join('')}</details>`:''}</section>`}).join('')+
+`<div class=bar><button class=pri data-a=fin>${W.edit?'Guardar cambios':'Finalizar y guardar'}</button>${W.edit?'<button class=dng data-a=del>Eliminar sesión</button>':''}</div>`}
+function hist(){const g={};db.s.forEach(s=>(g[mon(s.date)]=g[mon(s.date)]||[]).push(s));
+return '<h1>Historial</h1>'+(db.s.length?Object.keys(g).sort().reverse().map(w=>`<h2>Semana del ${sh(w)} · ${g[w].filter(s=>s.st!='plan').length} realizado(s)</h2>`+g[w].sort(cmp).reverse().map(s=>`<button class=hi data-a=open data-id=${s.id}><b>${lg(s.date)}</b> – Día ${s.day} <small>· ${stat(s)}</small></button>`).join('')).join(''):'<p class=l>Todavía no guardaste entrenamientos. Elegí un día en Inicio.</p>')+
+'<h2>Copia de seguridad</h2><div class=r><button data-a=exp>Exportar</button><button data-a=imp>Importar</button></div>'}
+function prog(){return '<h1>Progreso</h1>'+[...'ABCD'].map(k=>`<h2>Día ${k} · ${D[k].t}</h2>`+D[k].e.map((e,i)=>`<button class=hi data-a=exv data-d=${k} data-i=${i}>${e[0]}</button>`).join('')).join('')}
+function chart(p,u){if(p.length<2)return '';const H=150,vs=p.map(a=>a.v),mx=Math.max(...vs),mn=Math.min(...vs),rg=mx-mn||1,xy=p.map((a,i)=>[24+i*272/(p.length-1),H-24-(a.v-mn)/rg*(H-56)]);
+return `<svg viewBox="0 0 320 ${H}"><polyline fill="none" stroke="#0b6b73" stroke-width="3" points="${xy.map(a=>a.join(',')).join(' ')}"/>${xy.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#0b6b73"/><text x="${a[0]}" y="${a[1]-9}" font-size="11" text-anchor="middle">${p[i].v}</text><text x="${a[0]}" y="${H-6}" font-size="9" text-anchor="middle" fill="#6b7774">${sh(p[i].d)}</text>`).join('')}</svg>`}
+function exv(){const e=D[V.d].e[V.i],m=e[1],ss=db.s.filter(s=>s.day==V.d&&s.ex[V.i]&&s.ex[V.i].sets.some(has)).sort(cmp);
+const mk=f=>ss.map(s=>({d:s.date,v:Math.max(0,...s.ex[V.i].sets.map(a=>num(a[f])||0))}));
+return `<header><button data-a=pback>‹</button><div><b>${e[0]}</b><small>Día ${V.d} · ${e[3]}</small></div></header><h2>Planificación (PDF)</h2>${e[5].length?e[5].map(h=>`<p class=n>${h}</p>`).join(''):`<p class=n>${e[3]}</p>`}`+(ss.length?(U[m][0]?'<h2>Peso máximo (kg)</h2>'+chart(mk('k'))+'<h2>Repeticiones (mejor serie)</h2>':'<h2>Mejor serie ('+U[m][1]+')</h2>')+chart(mk('r'))+'<h2>Plan vs. real</h2><table>'+ss.slice().reverse().map(s=>`<tr><td>${sh(s.date)}<br><small>${s.wk?'S'+s.wk:''}</small></td><td><small>Plan: ${s.wk&&e[5][s.wk-1]||'–'}</small><br>Real: ${sum(s.ex[V.i],m)}</td></tr>`).join('')+'</table>':'<p class=l>Sin registros todavía. Completá este ejercicio en un entrenamiento para ver su evolución.</p>')}
+function render(){const y=scrollY,a=$('#app');a.innerHTML=W?work():V.p=='hist'?hist():V.p=='prog'?prog():V.p=='exv'?exv():home();
+$('#nav').style.display=W||V.p=='exv'?'none':'flex';$('#nav').innerHTML=[['home','Inicio'],['hist','Historial'],['prog','Progreso']].map(([k,n])=>`<button data-a=nav data-p=${k} class="${V.p==k?'on':''}">${n}</button>`).join('');scrollTo(0,y)}
+const $=s=>document.querySelector(s),go=p=>{V={p};W=null;scrollTo(0,0);render()};
+document.addEventListener('input',e=>{const t=e.target,a=t.dataset.a;if(a=='date'&&t.value){W.date=t.value}else if(a=='in'){const s=W.ex[t.dataset.i].sets[t.dataset.j];s[t.dataset.f]=t.value;if(W.edit==0)db.d=W}else return;if(!W.edit)db.d=W;save()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName=='INPUT')return;const a=t.dataset.a,i=t.dataset.i,j=t.dataset.j,x=W&&W.ex[i];
+if(a=='nav')return go(t.dataset.p);
+if(a=='start'){if(db.d&&!confirm('Hay una sesión en curso. ¿Reemplazarla?'))return;W=blank(t.dataset.d,db.w||1);db.d=W;save()}
+else if(a=='startp'){if(db.d&&!confirm('Hay una sesión en curso. ¿Reemplazarla?'))return;const p=db.s.find(s=>s.id==t.dataset.id);W=blank(p.day,db.w||1);W.id=p.id;W.date=p.date;db.d=W;save()}
+else if(a=='wk'){const n=+t.dataset.n;db.w=n;if(W){W.wk=n;D[W.day].e.forEach((e,q)=>{const z=W.ex[q],p=pl(W.day,q,n),c=(p&&p[1])||e[2];if(!z.sets.some(s=>has(s)||s.ok)){while(z.sets.length<c)z.sets.push({k:'',r:'',ok:0});z.sets.length=c}});if(!W.edit)db.d=W}save()}
+else if(a=='resume')W=db.d;
+else if(a=='disc'){if(!confirm('¿Descartar la sesión en curso?'))return;db.d=null;save()}
+else if(a=='back'){save();W=null}
+else if(a=='ex')x.done=x.done?0:1;
+else if(a=='set'){const s=x.sets[j];s.ok=s.ok?0:1;x.done=x.sets.every(q=>q.ok)?1:x.done}
+else if(a=='add')x.sets.push({k:'',r:'',ok:0});
+else if(a=='rm'&&x.sets.length>1)x.sets.pop();
+else if(a=='fin'){const o=Object.assign({},W);delete o.edit;o.st='done';db.s=db.s.filter(s=>s.id!=W.id);o.id=W.id||Date.now();db.s.push(o);if(!W.edit)db.d=null;save();W=null;V={p:'hist'}}
+else if(a=='del'){if(!confirm('¿Eliminar esta sesión?'))return;db.s=db.s.filter(s=>s.id!=W.id);save();W=null;V={p:'hist'}}
+else if(a=='open'){W=Object.assign({edit:true},JSON.parse(JSON.stringify(db.s.find(s=>s.id==t.dataset.id))))}
+else if(a=='exv')V={p:'exv',d:t.dataset.d,i:+i};
+else if(a=='pback')V={p:'prog'};
+else if(a=='exp'){const j=JSON.stringify(db.s);navigator.share?navigator.share({text:j}).catch(()=>{}):navigator.clipboard.writeText(j).then(()=>alert('Copiado al portapapeles'));return}
+else if(a=='imp'){const r=prompt('Pegá aquí tu copia de seguridad (reemplaza el historial actual):');if(r){try{db.s=JSON.parse(r);save()}catch(x){alert('El texto no es válido')}}}
+render()});
+if(db.d&&!db.d.ex)db.d=null;
+if(!db.seed){[[1,'2026-12-04','C'],[2,'2026-12-06','A'],[3,'2026-12-07','B'],[4,'2026-12-08','C'],[5,'2026-12-09','D']].forEach(([id,date,day])=>{if(!db.s.some(s=>s.date==date&&s.day==day)){const o=blank(day,0);delete o.edit;o.id=id;o.date=date;o.st=id==5?'plan':'done';db.s.push(o)}});db.seed=1;save()}
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
