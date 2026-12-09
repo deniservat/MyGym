@@ -507,6 +507,7 @@
     <div id="app"></div>
     <nav id="nav"></nav>
     <div id="toast"></div>
+    <script src="coach.js"></script>
     <script>
       const D = {
         A: {
@@ -1080,7 +1081,7 @@
           (db.d
             ? `<div class=card><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`
             : "") +
-          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${[..."ABCD"].map((k) => `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${k}</span>`).join("")}</div></div></div>${nxt()}<h2>Semana de entrenamiento</h2>${wkSel(db.w || 1)}<h2>Mis rutinas</h2><div class=grid>` +
+          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${[..."ABCD"].map((k) => `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${k}</span>`).join("")}</div></div></div>${nxt()}${gcard()}<h2>Semana de entrenamiento</h2>${wkSel(db.w || 1)}<h2>Mis rutinas</h2><div class=grid>` +
           [..."ABCD"]
             .map((k) => {
               const l = db.s
@@ -1234,7 +1235,9 @@
                         ? nut()
                         : V.p == "cyc"
                           ? cyc()
-                          : home();
+                          : V.p == "gd"
+                            ? gd()
+                            : home();
         $("#nav").style.display =
           W || V.p == "exv" || V.p == "xs" ? "none" : "flex";
         $("#nav").innerHTML = [
@@ -2189,7 +2192,7 @@
             v,
             "ntab",
           ) +
-          `<div class=card><small>Proteína</small><div style="font-size:34px;font-weight:800">${r1(t.p)} <span style="font-size:17px;color:var(--mut)">/ ${g} g</span></div>${bar(t.p, g)}<small>${L > 0 ? "Faltan " + r1(L) + " g para tu objetivo" : "Objetivo alcanzado"}</small><p class=l>${Math.round(t.k)} kcal · ${r1(t.c)} g carbohidratos · ${r1(t.f)} g grasas</p><div class=r><button data-x=goal>Objetivo</button><button data-x=cpd>Copiar para ChatGPT</button></div></div>` +
+          `${mealCard()}<div class=card><small>Proteína</small><div style="font-size:34px;font-weight:800">${r1(t.p)} <span style="font-size:17px;color:var(--mut)">/ ${g} g</span></div>${bar(t.p, g)}<small>${L > 0 ? "Faltan " + r1(L) + " g para tu objetivo" : "Objetivo alcanzado"}</small><p class=l>${Math.round(t.k)} kcal · ${r1(t.c)} g carbohidratos · ${r1(t.f)} g grasas</p><div class=r><button data-x=goal>Objetivo</button><button data-x=cpd>Copiar para ChatGPT</button></div></div>` +
           Object.keys(MN)
             .map((m) => {
               const a = n[m],
@@ -2393,7 +2396,7 @@
             .map((k) => ({ d: k.slice(2), ...X(k) }));
         return (
           `<small>${fmt(t, { weekday: "long", day: "numeric", month: "long" })}</small><h1>My Body</h1>${db.xe ? `<p class=pl>Sincronización de Cuerpo pendiente: ${esc(db.xe.slice(0, 120))}</p>` : ""}` +
-          `<div class=card><b>Ciclo</b>${p ? `<p>Día ${p.n} · fase estimada ${p.name}</p>` : "<p class=l>Sin datos suficientes para estimar el día del ciclo.</p>"}${c.p.length && c.m ? `<p class=l>Próxima menstruación estimada: ${sh(addd(c.p.at(-1).s, Math.round(c.m)))}</p>` : ""}${rc.length ? `<p class=l>Registros recientes: ${rc.map((x) => sh(x.d) + (x.sy && x.sy.length ? " (" + x.sy.join(", ") + ")" : x.en ? " (energía " + x.en + ")" : "")).join(" · ")}</p>` : ""}<div class=r><button data-x=gc>Ciclo</button><button data-x=wl>Registro de hoy</button></div></div>` +
+          `${gcard()}<div class=card><b>Ciclo</b>${p ? `<p>Día ${p.n} · fase estimada ${p.name}</p>` : "<p class=l>Sin datos suficientes para estimar el día del ciclo.</p>"}${c.p.length && c.m ? `<p class=l>Próxima menstruación estimada: ${sh(addd(c.p.at(-1).s, Math.round(c.m)))}</p>` : ""}${rc.length ? `<p class=l>Registros recientes: ${rc.map((x) => sh(x.d) + (x.sy && x.sy.length ? " (" + x.sy.join(", ") + ")" : x.en ? " (energía " + x.en + ")" : "")).join(" · ")}</p>` : ""}<div class=r><button data-x=gc>Ciclo</button><button data-x=wl>Registro de hoy</button></div></div>` +
           `<div class=card><b>Nutrición hoy</b><div style="font-size:30px;font-weight:800">${r1(tt.p)} <span style="font-size:16px;color:var(--mut)">/ ${g} g proteína</span></div>${bar(tt.p, g)}${dayAll(t).length ? `<p class=l>${Math.round(tt.k)} kcal · ${r1(tt.c)} g C · ${r1(tt.f)} g G</p>` : "<p class=l>Nada registrado hoy.</p>"}<div class=r><button data-x=gn>Comidas</button></div></div>` +
           `<div class=card><b>Entrenamiento</b>${ls ? `<p>Última sesión: ${lg(ls.date)} · Día ${ls.day}${ph(ls.date) ? " · fase estimada " + ph(ls.date).name : ""}</p>` : "<p class=l>Sin sesiones registradas.</p>"}</div>${nxt()}` +
           `<div class=card><b>Esta semana</b><p class=l>Entrenamientos: ${wn.length} · Proteína promedio: ${wa.length ? r1(AV(wa.map((x) => x.p))) + " g (" + wa.length + " días registrados)" : "sin registros"}${we.length ? " · Energía promedio: " + r1(AV(we)) + "/5" : ""}</p></div>` +

@@ -1,7 +1,8 @@
-const C = "gym-v6",
+const C = "gym-v7",
   F = [
     "./",
     "index.html",
+    "coach.js",
     "manifest.webmanifest",
     "icon-180.png",
     "icon-512.png",
