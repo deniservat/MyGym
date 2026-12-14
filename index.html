@@ -2182,7 +2182,7 @@
           L = g - t.p;
         return (
           back("Comida") +
-          `<input type=date value=${d} data-x=nd style="margin-bottom:10px">` +
+          dnav("n") +
           tabs(
             [
               ["day", "Día"],
@@ -2314,7 +2314,7 @@
             `<p class=l>${l}</p><div class=cp>${[1, 2, 3, 4, 5].map((n) => `<button data-x=wset data-f=${f} data-i=${n} class="${w[f] == n ? "on" : ""}">${n}</button>`).join("")}</div>`;
         return (
           back("Registro diario", lg(d)) +
-          `<input type=date value=${d} data-x=wdt>` +
+          dnav("w") +
           sc("en", "Energía (1–5)") +
           sc("sl", "Calidad del sueño (1–5)") +
           `<p class=l>Sangrado</p><div class=cp>${["spotting", "light", "medium", "heavy"].map((n) => `<button data-x=wset data-f=fl data-i=${n} class="${w.fl == n ? "on" : ""}">${n}</button>`).join("")}</div><p class=l>Síntomas (tocá los que aplican)</p><div class=cp>${SYM.map((n) => `<button data-x=wsy data-i="${n}" class="${(w.sy || []).includes(n) ? "on" : ""}">${n}</button>`).join("")}</div><input data-x=wf data-f=mo placeholder="Estado de ánimo" value="${esc(w.mo || "")}" style="font-size:16px;text-align:left;margin-top:8px"><input data-x=wf data-f=ot placeholder="Otros síntomas" value="${esc(w.ot || "")}" style="font-size:16px;text-align:left;margin-top:8px"><textarea rows=2 data-x=wf data-f=nt placeholder="Notas">${esc(w.nt || "")}</textarea><p class=n>Todo es opcional: lo que no completes queda sin dato, no como "ausente".</p><div class=bar><button class=pri data-x=wsv>Guardar</button></div>`
@@ -2331,7 +2331,7 @@
             .sort((a, b) => (a.s < b.s ? 1 : -1)),
           bl = c.p.map(BD).filter(Boolean);
         return (
-          back("Ciclo") +
+          back("Ciclo") + dnav("c") + cdayPanel() +
           `<div class=card>${l ? `<b style="font-size:20px">${p ? "Día " + p.n + " del ciclo" : "Sin ciclo en curso estimado"}</b>${p ? `<p>Fase estimada: <b>${p.name}</b> <small>(por calendario, no confirmada)</small></p>` : ""}<p class=l>Última menstruación: ${dm(l.s)}</p>${c.m ? `<p class=l>Duración promedio: ${r1(c.m)} días (últimos ${c.r.length} ciclos) · variabilidad ±${r1(c.sd)} d</p><p>Próxima estimada: <b>${sh(addd(l.s, Math.round(c.m)))}</b>${c.r.length >= 3 && c.sd >= 1 ? ` <small>(probable entre ${sh(addd(l.s, Math.round(c.m - c.sd)))} y ${sh(addd(l.s, Math.round(c.m + c.sd)))})</small>` : ""}</p><p class=n>Estimación basada en tu historial; no es una certeza.</p>` : "<p class=l>Hacen falta al menos 2 menstruaciones para estimar.</p>"}` : "<p class=l>Todavía no hay menstruaciones registradas. Registrá una o importá tu CSV.</p>"}</div><button class=pri data-x=wl>Registro de hoy</button>` +
           `<h2>${cf.id ? "Editar menstruación" : "Registrar menstruación"}</h2><div class=card><p class=l>Inicio</p><input type=date data-x=cf data-f=s value="${cf.s}"><p class=l>Fin (opcional)</p><input type=date data-x=cf data-f=e value="${cf.e || ""}"><p class=l>Días de sangrado (opcional)</p><input inputmode=numeric data-x=cf data-f=bd value="${cf.bd || ""}"><p class=l>Intensidad</p><div class=cp>${["spotting", "light", "medium", "heavy"].map((n) => `<button data-x=cfl data-i=${n} class="${cf.fl == n ? "on" : ""}">${n}</button>`).join("")}</div><input data-x=cf data-f=n placeholder="Observaciones" value="${esc(cf.n || "")}" style="font-size:16px;text-align:left"><div class=bar><button class=pri data-x=cfs>Guardar</button>${cf.id ? "<button class=dng data-x=cfd>Eliminar</button><button class=sec data-x=cfn>Cancelar edición</button>" : ""}</div></div>` +
           (c.L.length
@@ -2932,8 +2932,11 @@
             if (v !== "" && v != null && !(Array.isArray(v) && !v.length))
               o[k] = v;
           });
-          Object.keys(o).length ? XS("w:" + V.wd, o) : XD("w:" + V.wd);
-          V = { p: "cyc" };
+          const ol = X("w:" + V.wd);
+          delete o.ca;
+          delete o.ea;
+          Object.keys(o).length ? XS("w:" + V.wd, stamp(o, ol)) : XD("w:" + V.wd);
+          V = { p: "cyc", cd: V.wd };
           toast("Guardado");
         } else if (a == "cfl") V.cf.fl = V.cf.fl == i ? "" : i;
         else if (a == "cfa") V.all = 1;
@@ -2953,6 +2956,8 @@
             o = X("c:" + id) || {};
           XS("c:" + id, {
             ...o,
+            ca: o.id ? o.ca : today(),
+            ea: o.id ? today() : o.ea,
             id,
             s: c.s,
             e: c.e || "",

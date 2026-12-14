@@ -125,10 +125,10 @@ function mealCard() {
   const ms = (v) => `<select data-g=mpm style="font:inherit;height:44px;border-radius:14px;border:0;background:#fdf1ec">${Object.entries(MN).map(([k, n]) => `<option value=${k} ${k == v ? "selected" : ""}>${n}</option>`).join("")}</select>`;
   if (!m) return `<div class=card><b>Describe your meal</b><p class=l>Escribí lo que comiste, en español o inglés. Se interpreta en tu dispositivo, sin servicios externos.</p><textarea id=mpt rows=3 data-g=mpt placeholder="Ej: Almorcé 2 huevos, media palta, una cucharada generosa de hummus y kale con puerro">${esc(V.mpt || "")}</textarea><div class=r><button class=pri data-g=mpgo>Analizar</button></div></div>`;
   const T = m.items.reduce((t, i) => { const v = itM(i); return { p: t.p + v.p, k: t.k + v.k, c: t.c + v.c, f: t.f + v.f }; }, { p: 0, k: 0, c: 0, f: 0 });
-  return `<div class=card><b>Revisá antes de guardar</b> ${ms(m.meal)}<p class=n>Texto original: “${esc(m.text)}”</p>${m.items.map((i, j) => { const v = itM(i); return `<div class=pl style="margin-top:8px"><div class=row><div><b>${i.unk ? "Unknown ingredient: " : ""}${esc(i.n)}</b>${i.est ? ' <small style="color:#b3261e">Estimated</small>' : ""}</div><button data-g=mpdel data-i=${j} style="min-height:40px">✕</button></div>${i.why ? `<small>${esc(i.why)}</small><br>` : ""}${i.unk ? `<select data-g=mpres data-i=${j} style="font:inherit;height:44px;border-radius:14px;border:0;background:#fdf1ec;margin-top:6px;width:100%"><option value="">Elegir ingrediente de mi base…</option>${opts}</select><small>No se le asignan valores hasta que lo resuelvas o lo quites.</small>` : i.rec ? `<small>${i.q} porción(es) · ${r1(v.p)} g prot · ${Math.round(v.k)} kcal</small>` : `<div class=row style="margin-top:6px"><input data-g=mpq data-i=${j} inputmode=decimal value="${i.g == null ? "" : r1(i.g)}" placeholder="g" style="font-size:16px"><small>g · ${r1(v.p)} P · ${r1(v.c)} C · ${r1(v.f)} G · ${Math.round(v.k)} kcal</small></div>`}</div>`; }).join("")}${m.edit ? `<select data-g=mpadd style="font:inherit;height:44px;border-radius:14px;border:0;background:#fdf1ec;margin-top:8px;width:100%"><option value="">+ Agregar ingrediente…</option>${opts}</select>` : ""}<p><b>${r1(T.p)} g proteína · ${r1(T.c)} g carbohidratos · ${r1(T.f)} g grasas · ${Math.round(T.k)} kcal</b></p><p class=l>Fibra: sin dato (tu base no la incluye).</p><div class=r><button class=pri data-g=mpsave>Confirm &amp; Save</button><button data-g=mped>Edit ingredients</button><button data-g=mpx>Cancelar</button></div></div>`;
+  return `<div class=card><b>Revisá antes de guardar</b> ${ms(m.meal)}<p class=l>Se guardará en: ${dm(m.d || today())}</p><p class=n>Texto original: “${esc(m.text)}”</p>${m.items.map((i, j) => { const v = itM(i); return `<div class=pl style="margin-top:8px"><div class=row><div><b>${i.unk ? "Unknown ingredient: " : ""}${esc(i.n)}</b>${i.est ? ' <small style="color:#b3261e">Estimated</small>' : ""}</div><button data-g=mpdel data-i=${j} style="min-height:40px">✕</button></div>${i.why ? `<small>${esc(i.why)}</small><br>` : ""}${i.unk ? `<select data-g=mpres data-i=${j} style="font:inherit;height:44px;border-radius:14px;border:0;background:#fdf1ec;margin-top:6px;width:100%"><option value="">Elegir ingrediente de mi base…</option>${opts}</select><small>No se le asignan valores hasta que lo resuelvas o lo quites.</small>` : i.rec ? `<small>${i.q} porción(es) · ${r1(v.p)} g prot · ${Math.round(v.k)} kcal</small>` : `<div class=row style="margin-top:6px"><input data-g=mpq data-i=${j} inputmode=decimal value="${i.g == null ? "" : r1(i.g)}" placeholder="g" style="font-size:16px"><small>g · ${r1(v.p)} P · ${r1(v.c)} C · ${r1(v.f)} G · ${Math.round(v.k)} kcal</small></div>`}</div>`; }).join("")}${m.edit ? `<select data-g=mpadd style="font:inherit;height:44px;border-radius:14px;border:0;background:#fdf1ec;margin-top:8px;width:100%"><option value="">+ Agregar ingrediente…</option>${opts}</select>` : ""}<p><b>${r1(T.p)} g proteína · ${r1(T.c)} g carbohidratos · ${r1(T.f)} g grasas · ${Math.round(T.k)} kcal</b></p><p class=l>Fibra: sin dato (tu base no la incluye).</p><div class=r><button class=pri data-g=mpsave>Confirm &amp; Save</button><button data-g=mped>Edit ingredients</button><button data-g=mpx>Cancelar</button></div></div>`;
 }
 function mpSave() {
-  const m = V.mp, d = V.d || today();
+  const m = V.mp, d = m.d || V.d || today();
   if (m.items.some((i) => i.unk)) return toast("Resolvé o quitá los ingredientes desconocidos");
   if (m.items.some((i) => !i.rec && !(i.g > 0))) return toast("Falta la cantidad de algún ingrediente");
   if (!m.items.length) return toast("No hay ingredientes");
@@ -230,7 +230,7 @@ document.addEventListener("change", (e) => {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
   const a = t.dataset.g, i = t.dataset.i;
-  if (a == "mpgo") { const x = ($("#mpt").value || "").trim(); if (!x) return toast("Escribí qué comiste"); V.mpt = x; const r = parseMeal(x); V.mp = { text: x, meal: r.meal, items: r.items }; if (!r.items.length) toast("No se reconoció nada"); }
+  if (a == "mpgo") { const x = ($("#mpt").value || "").trim(); if (!x) return toast("Escribí qué comiste"); V.mpt = x; const r = parseMeal(x); V.mp = { text: x, meal: r.meal, items: r.items, d: V.d || today() }; if (!r.items.length) toast("No se reconoció nada"); }
   else if (a == "mpdel") V.mp.items.splice(i, 1);
   else if (a == "mped") V.mp.edit = !V.mp.edit;
   else if (a == "mpx") V.mp = null;
@@ -239,5 +239,68 @@ document.addEventListener("click", (e) => {
   else if (a == "goff") XS("gset", { off: 1 });
   else if (a == "gon") XS("gset", { off: 0 });
   else return;
+  render();
+});
+// ---------------- Navegación por fechas + calendario (Comidas y Ciclo) ----------------
+// k: "n" = Comidas (V.d) · "c" = Ciclo, día elegido (V.cd) · "w" = registro diario (V.wd)
+const dcur = (k) => (k == "n" ? V.d : k == "c" ? V.cd : V.wd) || today();
+function setD(k, d) {
+  if (!d) return;
+  if (k == "n") { V.d = d; V.m = null; V.sel = null; }
+  else if (k == "c") V.cd = d;
+  else { V.wd = d; V.wf = Object.assign({}, X("w:" + d)); }
+}
+const dlab = (d) => { const t = today(), r = d == t ? "Hoy" : d == addd(t, -1) ? "Ayer" : d == addd(t, 1) ? "Mañana" : d < t ? "Fecha pasada" : "Fecha futura"; return `<b>${fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b> <small>· ${r}</small>`; };
+function dnav(k) {
+  const d = dcur(k), a = `data-k=${k}`;
+  return `<div class=row style="margin-bottom:8px"><button data-g=dprev ${a}>‹</button><input type=date value=${d} data-g=dsel ${a} style="font-size:16px;text-align:center"><button data-g=dnext ${a}>›</button></div><p style="margin:4px 0 8px">${dlab(d)}</p><div class=r><button data-g=dtoday ${a}>Hoy</button><button data-g=dcal ${a}>📅 Calendario</button></div>` + (V.calo ? calHTML(k) : "");
+}
+const cEnd = (p) => (p.e ? p.e : p.bd ? addd(p.s, p.bd - 1) : p.s);
+const perOf = (d) => XK("c:").map((x) => X(x)).find((p) => p.s <= d && d <= cEnd(p));
+function calHTML(k) {
+  const cur = dcur(k), ym = V.cm || cur.slice(0, 7), [y, m] = ym.split("-").map(Number), off = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), t = today();
+  const PC = { Menstrual: "#fdeee8", Follicular: "#fbf5df", Ovulatory: "#e9f5ee", Luteal: "#efeafa" };
+  let h = `<div class=card><div class=row><button data-g=cprev>‹</button><b style="text-align:center">${fmt(ym + "-01", { month: "long", year: "numeric" })}</b><button data-g=cnext>›</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center"><small>L</small><small>M</small><small>X</small><small>J</small><small>V</small><small>S</small><small>D</small>${"<span></span>".repeat(off)}`;
+  for (let i = 1; i <= n; i++) {
+    const d = ym + "-" + pad(i), fut = d > t;
+    let bg = "#fff", fg = "inherit", mk = "";
+    if (k == "n") { if (dayAll(d).length) { bg = "var(--ac)"; fg = "#fff"; } }
+    else {
+      const p = ph(d); if (p) bg = PC[p.name];
+      if (perOf(d)) { bg = "var(--ac)"; fg = "#fff"; }
+      if (X("w:" + d)) mk = "•";
+    }
+    h += `<button data-g=dpick data-k=${k} data-i=${d} style="min-height:42px;padding:0;border-radius:12px;background:${bg};color:${fg};opacity:${fut ? 0.6 : 1};border:${d == cur ? "2px solid var(--ink)" : d == t ? "2px solid var(--ac)" : "1px dashed " + (fut ? "var(--mut)" : "transparent")}">${i}<br><small style="color:inherit">${mk}</small></button>`;
+  }
+  return h + `</div><p class=n>${k == "n" ? "Naranja: días con comidas registradas. Borde discontinuo: futuro." : "Naranja: menstruación registrada · colores: fase estimada · •: registro diario · borde discontinuo y tenue: predicción futura."}</p></div>`;
+}
+const stamp = (o, old) => { if (old) { if (old.ca) o.ca = old.ca; o.ea = today(); } else o.ca = today(); return o; };
+const origin = (r, d) => !r ? "" : r.ca && r.ca > d ? `Añadido retroactivamente el ${dm(r.ca)}` : r.ea && r.ea > d ? `Corregido el ${dm(r.ea)}` : "Registro original";
+function cdayPanel() {
+  const d = V.cd || today(), P = ph(d), w = X("w:" + d), p = perOf(d), fut = d > today();
+  const prev = XK("c:").map((x) => X(x)).filter((x) => x.s <= d).sort((a, b) => (a.s < b.s ? 1 : -1))[0];
+  const fl = w && w.fl ? ` · sangrado: ${w.fl}` : "";
+  return `<div class=card><b>Este día</b>${p ? `<p>🩸 Menstruación ${p.e || p.bd ? "registrada" : "(solo inicio registrado)"}: ${dm(p.s)}${p.e ? " → " + dm(p.e) : ""}${p.ea && p.ea > p.s ? `<br><small>Corregida el ${dm(p.ea)}</small>` : p.ca && p.ca > p.s ? `<br><small>Añadida retroactivamente el ${dm(p.ca)}</small>` : ""}</p>` : ""}<p>${P ? `Fase <b>${P.name}</b> · día ${P.n} <small>(${fut ? "predicción futura" : "estimada por calendario, no confirmada"})</small>` : "<span class=l>Sin fase estimada para esta fecha.</span>"}</p>${w ? `<p>Registro diario${fl}${w.en ? " · energía " + w.en + "/5" : ""}${w.sl ? " · sueño " + w.sl + "/5" : ""}${(w.sy || []).length ? "<br>Síntomas: " + w.sy.join(", ") : ""}${w.nt ? "<br>Notas: " + esc(w.nt) : ""}<br><small>${origin(w, d)}</small></p>` : `<p class=l>Sin registro diario este día.</p>`}<div class=r><button class=pri data-g=cdlog>${w ? "Editar registro" : "Crear registro"}</button></div><div class=r><button data-g=cds>Inicio de menstruación aquí</button>${prev && d >= prev.s ? `<button data-g=cde>Fin de menstruación aquí</button>` : ""}</div></div>`;
+}
+document.addEventListener("change", (e) => { const t = e.target; if (t.dataset.g == "dsel" && t.value) { setD(t.dataset.k, t.value); render(); } });
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
+  const a = t.dataset.g, k = t.dataset.k, d = V.cd || today();
+  if (a == "dprev") setD(k, addd(dcur(k), -1));
+  else if (a == "dnext") setD(k, addd(dcur(k), 1));
+  else if (a == "dtoday") setD(k, today());
+  else if (a == "dcal") { V.calo = !V.calo; V.cm = dcur(k).slice(0, 7); }
+  else if (a == "cprev" || a == "cnext") { const [y, m] = V.cm.split("-").map(Number), z = new Date(y, m - 1 + (a == "cnext" ? 1 : -1), 1); V.cm = z.getFullYear() + "-" + pad(z.getMonth() + 1); }
+  else if (a == "dpick") { setD(k, t.dataset.i); V.calo = false; }
+  else if (a == "cdlog") V = { p: "cyc", v: "wl", wd: d, cd: d, wf: Object.assign({}, X("w:" + d)) };
+  else if (a == "cds") {
+    if (d > today()) return toast("No se puede registrar un inicio en el futuro");
+    if (X("c:" + d)) return toast("Ya hay una menstruación que empieza ese día");
+    XS("c:" + d, { id: d, s: d, e: "", bd: "", fl: "", n: "", ca: today() }); toast("Inicio registrado");
+  } else if (a == "cde") {
+    const p = XK("c:").map((x) => X(x)).filter((x) => x.s <= d).sort((a, b) => (a.s < b.s ? 1 : -1))[0];
+    if (!p || d < p.s) return toast("El fin no puede ser anterior al inicio");
+    XS("c:" + p.id, { ...p, e: d, bd: dd(p.s, d) + 1, ea: today() }); toast("Fin registrado");
+  } else return;
   render();
 });
