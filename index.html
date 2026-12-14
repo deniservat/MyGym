@@ -26,6 +26,9 @@
         --ln: #f3e4dc;
         --sh: 0 8px 24px rgba(238, 106, 74, 0.1);
       }
+      @media (min-width: 900px) {
+        #app { max-width: 760px; }
+      }
       * {
         box-sizing: border-box;
         -webkit-tap-highlight-color: transparent;
@@ -1073,15 +1076,15 @@
           ? `<div class=card><b>Próximo: ${lg(n.date)} · Día ${n.day}</b><div class=bar><button class=pri data-a=startp data-id=${n.id}>Empezar Día ${n.day}</button></div></div>`
           : "";
       }
-      function home() {
+      function workouts() {
         const wk = mon(today()),
           ss = db.s.filter((s) => mon(s.date) == wk && s.st != "plan");
         return (
-          `<small>${fmt(today(), { weekday: "long", day: "numeric", month: "long" })}</small><h1>Tu entrenamiento</h1><small id=sy>${syncLine()}</small>` +
+          trnav("tr") + `<small>${fmt(today(), { weekday: "long", day: "numeric", month: "long" })}</small><h1>Training</h1><small id=sy>${syncLine()}</small>` +
           (db.d
             ? `<div class=card><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`
             : "") +
-          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${[..."ABCD"].map((k) => `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${k}</span>`).join("")}</div></div></div>${nxt()}${gcard()}<h2>Semana de entrenamiento</h2>${wkSel(db.w || 1)}<h2>Mis rutinas</h2><div class=grid>` +
+          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${[..."ABCD"].map((k) => `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${k}</span>`).join("")}</div></div></div>${nxt()}<h2>Semana de entrenamiento</h2>${wkSel(db.w || 1)}<h2>Mis rutinas</h2><div class=grid>` +
           [..."ABCD"]
             .map((k) => {
               const l = db.s
@@ -1125,9 +1128,9 @@
       }
       function hist() {
         const g = {};
-        db.s.forEach((s) => (g[mon(s.date)] = g[mon(s.date)] || []).push(s));
+        histS().forEach((s) => (g[mon(s.date)] = g[mon(s.date)] || []).push(s));
         return (
-          "<h1>Historial</h1>" +
+          trnav("hist") + "<h1>History</h1>" + histTools() +
           (db.s.length
             ? Object.keys(g)
                 .sort()
@@ -1140,7 +1143,7 @@
                       .reverse()
                       .map(
                         (s) =>
-                          `<button class=hi data-a=open data-id=${s.id}><b>${lg(s.date)}</b> – Día ${s.day} <small>· ${stat(s)}</small></button>`,
+                          `<button class=hi data-a=open data-id=${s.id}><b>${lg(s.date)}</b> – Día ${s.day} <small>· ${stat(s)}${ph(s.date) ? " · fase " + ph(s.date).name : ""}</small></button>`,
                       )
                       .join(""),
                 )
@@ -1151,7 +1154,7 @@
       }
       function prog() {
         return (
-          "<h1>Progreso</h1>" +
+          trnav("prog") + "<h1>Progress</h1>" + progExtra() +
           [..."ABCD"]
             .map(
               (k) =>
@@ -1219,7 +1222,9 @@
           a = $("#app");
         a.innerHTML = W
           ? work()
-          : V.p == "hist"
+          : V.p == "tr"
+            ? workouts()
+            : V.p == "hist"
             ? hist()
             : V.p == "prog"
               ? prog()
@@ -1241,31 +1246,15 @@
         $("#nav").style.display =
           W || V.p == "exv" || V.p == "xs" ? "none" : "flex";
         $("#nav").innerHTML = [
-          [
-            "home",
-            "Inicio",
-            '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
-          ],
-          [
-            "body",
-            "Cuerpo",
-            '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
-          ],
-          [
-            "hist",
-            "Historial",
-            '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-          ],
-          ["prog", "Progreso", '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
-          [
-            "acc",
-            "Cuenta",
-            '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-          ],
+          ["home", "Inicio", '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
+          ["tr", "Training", '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>'],
+          ["nut", "Comidas", '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11M17 3c-2 2-2 8 0 9v9"/>'],
+          ["cyc", "Ciclo", '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/>'],
+          ["acc", "Cuenta", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'],
         ]
           .map(
             ([k, n, i]) =>
-              `<button data-a=nav data-p=${k} class="${V.p == k ? "on" : ""}"><svg viewBox="0 0 24 24">${i}</svg>${n}</button>`,
+              `<button data-a=nav data-p=${k} class="${navOn(k) ? "on" : ""}"><svg viewBox="0 0 24 24">${i}</svg>${n}</button>`,
           )
           .join("");
         scrollTo(0, y);
@@ -2084,7 +2073,7 @@
       const bar = (v, m) =>
         `<div style="height:12px;border-radius:9px;background:var(--tint);margin:8px 0"><div style="height:100%;width:${Math.min(100, m ? (v / m) * 100 : 0)}%;border-radius:9px;background:var(--ac)"></div></div>`;
       const tabs = (a, c, k) =>
-        `<div class=wk>${a.map(([v, n]) => `<button data-x=${k} data-i=${v} class="${c == v ? "on" : ""}">${n}</button>`).join("")}</div>`;
+        `<div class=wk>${(k == "ntab" && !a.some((x) => x[0] == "mo") ? [...a, ["mo", "Mes"]] : a).map(([v, n]) => `<button data-x=${k} data-i=${v} class="${c == v ? "on" : ""}">${n}</button>`).join("")}</div>`;
       const back = (t, s) =>
         `<header><button data-x=bk>‹</button><div><b>${t}</b>${s ? `<small>${s}</small>` : ""}</div></header>`;
       // ----- ciclo -----
@@ -2174,6 +2163,7 @@
         const d = V.d || (V.d = today()),
           v = V.v || "day";
         if (v == "wk") return nutW();
+        if (v == "mo") return nutM();
         if (v == "fd") return fdv();
         if (v == "ff") return ffm();
         const n = ND(d),
@@ -2246,7 +2236,7 @@
           (wk.length > 1
             ? "<h2>Promedio semanal (últimas 8 semanas)</h2>" + chart(wk)
             : "") +
-          `<div class=bar><button class=pri data-x=cpw>Copiar resumen semanal para ChatGPT</button></div>`
+          `<div class=bar><button class=pri data-x=cpw>Copiar resumen semanal para ChatGPT</button></div>` + bins()
         );
       }
       function fdv() {
@@ -2343,7 +2333,7 @@
                 })),
               )
             : "") +
-          `<details><summary>Fases e hormonas (explicación general)</summary><p><b>Menstrual:</b> empieza con el primer día de sangrado; estrógeno y progesterona suelen estar bajos.</p><p><b>Follicular:</b> el estrógeno tiende a subir mientras madura un folículo.</p><p><b>Ovulatory:</b> un pico de LH desencadena la ovulación; el momento exacto varía entre ciclos.</p><p><b>Luteal:</b> sube la progesterona tras la ovulación; si no hay embarazo, ambas hormonas bajan antes de la siguiente menstruación.</p><p class=n>Las fases se calculan por calendario (supone ~14 días de fase lútea) y son estimaciones. No hay ovulación confirmada ni niveles hormonales medidos.</p></details>` +
+          bins() + `<div class=r><button data-x=cpb>Copiar día para ChatGPT</button><button data-x=cpbw>Copiar semana para ChatGPT</button></div><button class=sec data-g=gop data-i=nut>Guía: nutrición y entrenamiento</button>` + `<details><summary>Fases e hormonas (explicación general)</summary><p><b>Menstrual:</b> empieza con el primer día de sangrado; estrógeno y progesterona suelen estar bajos.</p><p><b>Follicular:</b> el estrógeno tiende a subir mientras madura un folículo.</p><p><b>Ovulatory:</b> un pico de LH desencadena la ovulación; el momento exacto varía entre ciclos.</p><p><b>Luteal:</b> sube la progesterona tras la ovulación; si no hay embarazo, ambas hormonas bajan antes de la siguiente menstruación.</p><p class=n>Las fases se calculan por calendario (supone ~14 días de fase lútea) y son estimaciones. No hay ovulación confirmada ni niveles hormonales medidos.</p></details>` +
           `<h2>Historial (${all.length})</h2>` +
           all
             .slice(0, V.all ? 999 : 12)
@@ -2764,7 +2754,7 @@
           m = t.dataset.m,
           d = V.d || today(),
           w = V.w || mon(today());
-        if (a == "bk") V = { p: "body" };
+        if (a == "bk") V = V.p == "cyc" && V.v == "wl" ? { p: "cyc", cd: V.wd } : V.p == "nut" && V.v == "ff" ? { p: "nut", v: "fd", d: V.d } : { p: "home" };
         else if (a == "gn") V = { p: "nut", d: today() };
         else if (a == "gc") V = { p: "cyc" };
         else if (a == "ntab") {
@@ -3263,6 +3253,9 @@
       setInterval(() => {
         if (!document.hidden) sync();
       }, 2e4);
+      function home() {
+        return dash();
+      }
       function acc() {
         const c = SBc();
         return (

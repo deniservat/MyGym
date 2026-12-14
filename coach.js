@@ -243,11 +243,12 @@ document.addEventListener("click", (e) => {
 });
 // ---------------- Navegación por fechas + calendario (Comidas y Ciclo) ----------------
 // k: "n" = Comidas (V.d) · "c" = Ciclo, día elegido (V.cd) · "w" = registro diario (V.wd)
-const dcur = (k) => (k == "n" ? V.d : k == "c" ? V.cd : V.wd) || today();
+const dcur = (k) => (k == "n" ? V.d : k == "c" ? V.cd : k == "t" ? V.hd : V.wd) || today();
 function setD(k, d) {
   if (!d) return;
   if (k == "n") { V.d = d; V.m = null; V.sel = null; }
   else if (k == "c") V.cd = d;
+  else if (k == "t") V.hd = d;
   else { V.wd = d; V.wf = Object.assign({}, X("w:" + d)); }
 }
 const dlab = (d) => { const t = today(), r = d == t ? "Hoy" : d == addd(t, -1) ? "Ayer" : d == addd(t, 1) ? "Mañana" : d < t ? "Fecha pasada" : "Fecha futura"; return `<b>${fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b> <small>· ${r}</small>`; };
@@ -264,7 +265,7 @@ function calHTML(k) {
   for (let i = 1; i <= n; i++) {
     const d = ym + "-" + pad(i), fut = d > t;
     let bg = "#fff", fg = "inherit", mk = "";
-    if (k == "n") { if (dayAll(d).length) { bg = "var(--ac)"; fg = "#fff"; } }
+    if (k == "n" || k == "t") { if (k == "n" ? dayAll(d).length : db.s.some((s) => s.date == d && s.st != "plan")) { bg = "var(--ac)"; fg = "#fff"; } else if (k == "t" && db.s.some((s) => s.date == d)) bg = "var(--tint)"; }
     else {
       const p = ph(d); if (p) bg = PC[p.name];
       if (perOf(d)) { bg = "var(--ac)"; fg = "#fff"; }
@@ -302,5 +303,63 @@ document.addEventListener("click", (e) => {
     if (!p || d < p.s) return toast("El fin no puede ser anterior al inicio");
     XS("c:" + p.id, { ...p, e: d, bd: dd(p.s, d) + 1, ea: today() }); toast("Fin registrado");
   } else return;
+  render();
+});
+// ---------------- Arquitectura: Inicio (dashboard), subnavegación de Training, resúmenes ----------------
+const trnav = (c) => `<div class=wk style="margin-bottom:10px">${[["tr", "Workouts"], ["hist", "History"], ["prog", "Progress"]].map(([k, n]) => `<button data-a=nav data-p=${k} class="${c == k ? "on" : ""}" style="min-height:38px;font-size:15px">${n}</button>`).join("")}</div>`;
+const navOn = (k) => k == "tr" ? ["tr", "hist", "prog", "exv", "xs"].includes(V.p) : k == "cyc" ? ["cyc", "gd"].includes(V.p) : k == "home" ? ["home", "body"].includes(V.p) : V.p == k;
+const svol = (s) => { let v = 0; D[s.day].e.forEach((e, i) => { const x = s.ex[i]; if (!x || !U[e[1]][0]) return; x.sets.forEach((a) => { const k = num(a.k), r = num(a.r); if (k > 0 && r > 0) v += k * r; }); }); return Math.round(v); };
+const doneS = () => db.s.filter((s) => s.st != "plan").sort(cmp);
+const bins = () => `<h2>Insights personales</h2><div class=card><b>Energía (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).en })).filter((x) => x.v))}<b>Proteína (g) por fase estimada</b>${grp(WSall())}<p class=n>Son asociaciones en tus propios datos, no causas. Las fases son estimaciones por calendario y no reemplazan lo que sentís.</p></div>`;
+// History: filtros por rutina y fecha (V.hf, V.hd)
+const histS = () => db.s.filter((s) => (!V.hf || s.day == V.hf) && (!V.hd || s.date == V.hd));
+const histTools = () => `<div class=wk>${["", ..."ABCD"].map((k) => `<button data-g=hf data-i="${k}" class="${(V.hf || "") == k ? "on" : ""}" style="min-height:38px">${k || "Todas"}</button>`).join("")}</div><div class=r><button data-g=hcal data-k=t>📅 Calendario</button>${V.hd ? `<button data-g=hclr>Día ${dm(V.hd)} ✕</button>` : ""}</div>${V.calo ? calHTML("t") : ""}`;
+function progExtra() {
+  const g = {}; doneS().forEach((s) => { const w = mon(s.date); (g[w] = g[w] || { n: 0, v: 0 }); g[w].n++; g[w].v += svol(s); });
+  const ws = Object.keys(g).sort().slice(-8);
+  if (!ws.length) return "";
+  return `<h2>Volumen semanal (kg × reps)</h2>${chart(ws.map((w) => ({ d: w, v: g[w].v })))}<h2>Comparación entre semanas</h2><div class=card><table>${ws.slice().reverse().map((w, i, a) => { const p = a[i + 1]; return `<tr><td>${sh(w)}</td><td>${g[w].n} sesión(es)</td><td>${g[w].v} kg${p ? ` <small>(${g[w].v - g[p].v >= 0 ? "+" : ""}${g[w].v - g[p].v})</small>` : ""}</td></tr>`; }).join("")}</table><p class=n>Estadísticas: ${doneS().length} sesiones en total · ${Object.keys(g).length} semanas con registros. Solo suma ejercicios con peso.</p></div>`;
+}
+function nutM() {
+  const ym = V.mm || today().slice(0, 7), [y, m] = ym.split("-").map(Number), n = new Date(y, m, 0).getDate(), a = [];
+  for (let i = 1; i <= n; i++) { const d = ym + "-" + pad(i), al = dayAll(d); if (al.length) a.push({ d, ...tot(al) }); }
+  const gl = GOAL();
+  return back("Comidas", "Resumen mensual") + tabs([["day", "Día"], ["wk", "Semana"], ["fd", "Alimentos"]], "mo", "ntab") + `<div class=row><button data-g=mprev>‹</button><b style="text-align:center">${fmt(ym + "-01", { month: "long", year: "numeric" })}</b><button data-g=mnext>›</button></div>` + (a.length ? `<div class=card><small>Promedio diario de proteína (${a.length} día${a.length > 1 ? "s" : ""} registrado${a.length > 1 ? "s" : ""})</small><div style="font-size:34px;font-weight:800">${r1(AV(a.map((x) => x.p)))} g</div><p class=l>Objetivo (${gl} g) alcanzado ${a.filter((x) => x.p >= gl).length} de ${a.length} días · Calorías promedio ${Math.round(AV(a.map((x) => x.k)))} kcal · ${r1(AV(a.map((x) => x.c)))} g C · ${r1(AV(a.map((x) => x.f)))} g G</p></div>` + chart(a.map((x) => ({ d: x.d, v: r1(x.p) }))) + `<p class=n>Solo cuentan los días con registros.</p>` : "<p class=l>No hay días registrados en este mes.</p>") + bins();
+}
+function insights(t) {
+  const L = [], done = doneS(), ls = done.at(-1), w = X("w:" + t) || {}, tt = tot(dayAll(t)), g = GOAL(), sy = w.sy || [];
+  if (ls) { const ds = dd(ls.date, t), nm = { A: "glúteos", B: "torso y core", C: "piernas y core", D: "core y brazos" }[ls.day];
+    if (ds == 0) L.push(`Hoy ya registraste el Día ${ls.day} (${nm}).`);
+    else if (ds == 1) L.push(`Ayer hiciste el Día ${ls.day} (${nm})${/[AC]/.test(ls.day) ? ": considerá la recuperación antes de otra sesión intensa de piernas/glúteos" : ""}.`);
+    else if (ds >= 7) L.push(`Pasaron ${ds} días desde tu último entrenamiento registrado (Día ${ls.day}, ${dm(ls.date)}).`); }
+  const pl = db.s.filter((s) => s.st == "plan").sort(cmp)[0]; if (pl) L.push(`Tenés planificado el Día ${pl.day} para ${lg(pl.date)}.`);
+  if (dayAll(t).length) L.push(tt.p >= g ? `Objetivo de proteína alcanzado: ${r1(tt.p)} de ${g} g.` : `Llevás ${r1(tt.p)} g de proteína; faltan ${r1(g - tt.p)} g para tu objetivo de ${g} g.`);
+  else { const ld = XK("n:").map((k) => k.slice(2)).filter((d) => d < t && dayAll(d).length).sort().at(-1); if (ld && dd(ld, t) >= 3) L.push(`Hace ${dd(ld, t)} días que no registrás comidas (último: ${dm(ld)}).`); }
+  if (w.en <= 2 || sy.length) L.push(`Hoy registraste ${w.en ? "energía " + w.en + "/5" : ""}${w.en && sy.length ? " y " : ""}${sy.length ? "síntomas (" + sy.join(", ") + ")" : ""}: priorizá recuperación y entrená solo si te sentís bien.`);
+  return L;
+}
+function dash() {
+  const t = today(), P = CP(t), w = X("w:" + t), g = GOAL(), tt = tot(dayAll(t)), done = doneS(), ls = done.at(-1), w0 = mon(t), wn = done.filter((s) => mon(s.date) == w0), pw = done.filter((s) => mon(s.date) == addd(w0, -7));
+  const wa = WS(w0), we = XK("w:").filter((k) => mon(k.slice(2)) == w0).map((k) => X(k)), ens = we.map((x) => x.en).filter(Boolean);
+  const sc = {}; we.forEach((x) => (x.sy || []).forEach((s) => (sc[s] = (sc[s] || 0) + 1)));
+  const rot = [..."ABCD"].sort((a, b) => ((done.filter((s) => s.day == a).at(-1) || { date: "0" }).date < (done.filter((s) => s.day == b).at(-1) || { date: "0" }).date ? -1 : 1))[0];
+  const I = insights(t), pt = patLines(), v1 = wn.reduce((s, x) => s + svol(x), 0), v0 = pw.reduce((s, x) => s + svol(x), 0), nx = db.s.filter((s) => s.st == "plan").sort(cmp)[0];
+  const row = (a, b) => `<p style="margin:6px 0"><small>${a}</small><br>${b}</p>`;
+  return `<small>${fmt(t, { weekday: "long", day: "numeric", month: "long" })}</small><h1>Inicio</h1><small id=sy>${syncLine()}</small>` +
+    (db.d ? `<div class=card style="margin-top:12px"><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>` : "") +
+    `<h2>Hoy</h2><div class=card>${row("Ciclo", P ? `Día ${P.n} · fase ${P.name} <small>(estimada, confianza ${P.conf})</small>` : "<span class=l>Sin datos suficientes para estimar</span>")}${row("Alimentación", `${r1(tt.p)} / ${g} g de proteína${bar(tt.p, g)}${dayAll(t).length ? "" : "<small>Nada registrado hoy</small>"}`)}${row("Entrenamiento", `${ls ? "Último: " + lg(ls.date) + " · Día " + ls.day : "Sin sesiones registradas"}<br>Próxima: ${nx ? "Día " + nx.day + " (planificada, " + sh(nx.date) + ")" : "Día " + rot + " <small>(sugerida: la que hace más que no hacés)</small>"}`)}${row("Registro de hoy", w ? `${w.en ? "energía " + w.en + "/5 " : ""}${w.sl ? "· sueño " + w.sl + "/5 " : ""}${(w.sy || []).length ? "· " + w.sy.join(", ") : ""}` || "registrado" : "<span class=l>Sin registro</span>")}<div class=r><button data-a=nav data-p=tr>Training</button><button data-x=wl>Registrar hoy</button></div></div>` +
+    `<h2>Insights del día</h2>${gcard()}<div class=card>${I.length ? I.map((x) => `<p style="margin:6px 0">• ${x}</p>`).join("") : "<p class=l>Todavía no hay datos suficientes para sugerencias contextuales.</p>"}</div>` +
+    `<h2>Esta semana</h2><div class=card><b>Training</b><p class=l>${wn.length} entrenamiento(s) · ${[..."ABCD"].map((k) => k + "×" + wn.filter((s) => s.day == k).length).join("  ")}${pw.length ? ` · volumen ${v1} kg vs ${v0} kg la semana anterior` : ""}</p><b>Nutrition</b><p class=l>${wa.length ? `Proteína promedio ${r1(AV(wa.map((x) => x.p)))} g · objetivo alcanzado ${wa.filter((x) => x.p >= g).length} de ${wa.length} días · ${wa.length}/7 días registrados` : "Sin comidas registradas esta semana"}</p><b>Cycle &amp; wellbeing</b><p class=l>${P ? "Fase estimada: " + P.name : "Fase sin datos"}${ens.length ? " · energía promedio " + r1(AV(ens)) + "/5 (" + ens.length + " registros)" : " · sin registros de energía"}${Object.keys(sc).length ? " · síntomas: " + Object.entries(sc).map(([k, v]) => k + " ×" + v).join(", ") : ""}</p></div>` +
+    `<h2>Personal insights</h2><div class=card>${pt.L.map((x) => `<p style="margin:6px 0">${x}</p>`).join("")}<p class=n>Asociaciones, no causas. Las fases son predicciones, no datos medidos.</p></div>`;
+}
+document.addEventListener("change", () => {});
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
+  const a = t.dataset.g;
+  if (a == "hf") V.hf = t.dataset.i;
+  else if (a == "hclr") V.hd = "";
+  else if (a == "hcal") { V.calo = !V.calo; V.cm = (V.hd || today()).slice(0, 7); }
+  else if (a == "mprev" || a == "mnext") { const [y, m] = (V.mm || today().slice(0, 7)).split("-").map(Number), z = new Date(y, m - 1 + (a == "mnext" ? 1 : -1), 1); V.mm = z.getFullYear() + "-" + pad(z.getMonth() + 1); }
+  else return;
   render();
 });

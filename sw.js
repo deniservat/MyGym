@@ -1,4 +1,4 @@
-const C = "gym-v7",
+const C = "gym-v8",
   F = [
     "./",
     "index.html",
