@@ -1019,14 +1019,15 @@
         day,
         wk,
         date: today(),
+        rt: X("rt:" + day) ? snap(day) : undefined,
         edit: false,
         ex: Object.fromEntries(
-          D[day].e.map((e, i) => [
+          ER(day).map((e, i) => [
             i,
             {
               done: 0,
               sets: Array.from(
-                { length: (pl(day, i, wk) || [0, e[2]])[1] || e[2] },
+                { length: (plE(day, i, wk, e) || [0, e[2]])[1] || e[2] },
                 () => ({ k: "", r: "", ok: 0 }),
               ),
             },
@@ -1034,17 +1035,13 @@
         ),
       });
       function last(day, i) {
-        return db.s
-          .filter(
-            (s) =>
-              s.day == day &&
-              s.id != W.id &&
-              (s.date < W.date || !W.edit) &&
-              s.ex[i] &&
-              s.ex[i].sets.some(has),
-          )
-          .sort(cmp)
-          .at(-1);
+        const nm = NK(WE()[i][0]);
+        let r = null;
+        db.s.filter((s) => s.day == day && s.id != W.id && (s.date < W.date || !W.edit) && s.st != "plan").sort(cmp).forEach((s) => {
+          const j = RE(s).findIndex((e) => NK(e[0]) == nm);
+          if (j >= 0 && s.ex[j] && s.ex[j].sets.some(has)) r = Object.assign({}, s, { ex: { [i]: s.ex[j] } });
+        });
+        return r;
       }
       function sum(x, m) {
         return x.sets
@@ -1065,7 +1062,7 @@
           : has2(s)
             ? Object.values(s.ex).filter((x) => x.done).length +
               "/" +
-              D[s.day].e.length +
+              RE(s).length +
               " ejercicios"
             : "completado · sin resultados cargados";
       const wkSel = (c) =>
@@ -1084,22 +1081,22 @@
           (db.d
             ? `<div class=card><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`
             : "") +
-          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${[..."ABCD"].map((k) => `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${k}</span>`).join("")}</div></div></div>${nxt()}<h2>Semana de entrenamiento</h2>${wkSel(db.w || 1)}<h2>Mis rutinas</h2><div class=grid>` +
-          [..."ABCD"]
+          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${DAYS().map((k) => `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${k}</span>`).join("")}</div></div></div>${nxt()}<h2>Semana de entrenamiento</h2>${wkSel(db.w || 1)}<h2>Mis rutinas</h2><div class=grid>` +
+          DAYS()
             .map((k) => {
               const l = db.s
                   .filter((s) => s.day == k && s.st != "plan")
                   .sort(cmp)
                   .at(-1),
-                n = D[k].e.length;
-              return `<div class=tile><div class=letter>${k}</div><b>${D[k].t}</b><small>${l ? "Último: " + sh(l.date) + " · " + stat(l) : n + " ejercicios · sin sesiones"}</small><button data-a=start data-d=${k}>Empezar</button></div>`;
+                n = R(k).e.length;
+              return `<div class=tile><div class=letter>${k}</div><b>${R(k).t}</b><small>${l ? "Último: " + sh(l.date) + " · " + stat(l) : n + " ejercicios · sin sesiones"}</small><button data-a=start data-d=${k}>Empezar</button></div>`;
             })
             .join("") +
-          "</div>"
+          "</div><div class=r><button data-g=rtmgr>Gestionar rutinas</button><button data-g=libgo>Biblioteca de ejercicios</button></div>"
         );
       }
       function work() {
-        const d = D[W.day];
+        const d = { t: R(W.day).t, e: WE() };
         return (
           `<header><button data-a=back>‹</button><div><b>Día ${W.day}</b><small>${d.t}</small></div><input type=date value="${W.date}" data-a=date></header>${wkSel(W.wk)}` +
           d.e
@@ -1109,7 +1106,7 @@
                 L = last(W.day, i),
                 two = u[0] ? "" : " t";
               return (
-                `<section class="c${x.done ? " ok" : ""}"><div class=h><span class=chk>✓</span><div><b>${e[0]}</b><small>${ov(W.day, i, e[3])}</small> <button data-g=oedit data-i=${i} style="min-height:32px;padding:0 10px;font-size:14px" aria-label="Editar texto">✎</button></div></div>${V.oe === i ? oedit(W.day, i, e) : ""}${W.wk ? `<div class=pl><b>Plan S${W.wk}:</b> ${esc(ovp(W.day, i, W.wk)) || e[5][W.wk - 1] || e[3] + " (el PDF no trae objetivo para esta semana)"}</div>` : "<p class=l>Elegí la semana para ver el plan.</p>"}${e[4] ? `<p class=n>${e[4]}</p>` : ""}${L ? `<p class=l>Última vez (${sh(L.date)}): ${sum(L.ex[i], e[1])}</p>` : ""}
+                `<section class="c${x.done ? " ok" : ""}"><div class=h><span class=chk>✓</span><div><b>${e[0]}</b><small>${ov(W.day, i, e[3])}${exMeta(e)}</small> <button data-g=oedit data-i=${i} style="min-height:32px;padding:0 10px;font-size:14px" aria-label="Editar texto">✎</button></div></div>${V.oe === i ? oedit(W.day, i, e) : ""}${exCtl(i)}${W.wk ? `<div class=pl><b>Plan S${W.wk}:</b> ${esc(ovp(W.day, i, W.wk)) || e[5][W.wk - 1] || e[3] + " (el PDF no trae objetivo para esta semana)"}</div>` : "<p class=l>Elegí la semana para ver el plan.</p>"}${e[4] ? `<p class=n>${e[4]}</p>` : ""}${L ? `<p class=l>Última vez (${sh(L.date)}): ${sum(L.ex[i], e[1])}</p>` : ""}
 <div class="s hd${two}"><span></span>${u[0] ? "<span>kg</span>" : ""}<span>${u[1]}</span><span></span></div>` +
                 x.sets
                   .map((s, j) => {
@@ -1123,7 +1120,7 @@
               );
             })
             .join("") +
-          `<textarea rows=2 placeholder="Comentarios de la sesión" data-a=sn>${esc(W.note || "")}</textarea><div class=bar><button class=pri data-a=fin>${W.edit ? "Guardar cambios" : "Finalizar y guardar"}</button>${W.edit ? "<button class=sec data-a=xe>Exportar sesión</button><button class=dng data-a=del>Eliminar sesión</button>" : ""}</div>`
+          edBar() + `<textarea rows=2 placeholder="Comentarios de la sesión" data-a=sn>${esc(W.note || "")}</textarea><div class=bar><button class=pri data-a=fin>${W.edit ? "Guardar cambios" : "Finalizar y guardar"}</button>${W.edit ? "<button class=sec data-a=xe>Exportar sesión</button><button class=dng data-a=del>Eliminar sesión</button>" : ""}</div>`
         );
       }
       function hist() {
@@ -1155,18 +1152,7 @@
       function prog() {
         return (
           trnav("prog") + "<h1>Progress</h1>" + progExtra() +
-          [..."ABCD"]
-            .map(
-              (k) =>
-                `<h2>Día ${k} · ${D[k].t}</h2>` +
-                D[k].e
-                  .map(
-                    (e, i) =>
-                      `<button class=hi data-a=exv data-d=${k} data-i=${i}>${e[0]}</button>`,
-                  )
-                  .join(""),
-            )
-            .join("")
+          progList()
         );
       }
       function chart(p, u) {
@@ -1182,42 +1168,7 @@
           ]);
         return `<svg class=ch viewBox="0 0 320 ${H}"><polygon fill="#fde7df" points="${xy.map((a) => a.join(",")).join(" ")} ${xy[xy.length - 1][0]},${H - 24} ${xy[0][0]},${H - 24}"/><polyline fill="none" stroke="#ee6a4a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" points="${xy.map((a) => a.join(",")).join(" ")}"/>${xy.map((a, i) => `<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#ee6a4a"/><text x="${a[0]}" y="${a[1] - 9}" font-size="11" text-anchor="middle">${p[i].v}</text><text x="${a[0]}" y="${H - 6}" font-size="9" text-anchor="middle" fill="#6b7774">${sh(p[i].d)}</text>`).join("")}</svg>`;
       }
-      function exv() {
-        const e = D[V.d].e[V.i],
-          m = e[1],
-          ss = db.s
-            .filter(
-              (s) => s.day == V.d && s.ex[V.i] && s.ex[V.i].sets.some(has),
-            )
-            .sort(cmp);
-        const mk = (f) =>
-          ss.map((s) => ({
-            d: s.date,
-            v: Math.max(0, ...s.ex[V.i].sets.map((a) => num(a[f]) || 0)),
-          }));
-        return (
-          `<header><button data-a=pback>‹</button><div><b>${e[0]}</b><small>Día ${V.d} · ${e[3]}</small></div></header><h2>Planificación (PDF)</h2>${e[5].length ? e[5].map((h) => `<p class=n>${h}</p>`).join("") : `<p class=n>${e[3]}</p>`}` +
-          (ss.length
-            ? (U[m][0]
-                ? "<h2>Peso máximo (kg)</h2>" +
-                  chart(mk("k")) +
-                  "<h2>Repeticiones (mejor serie)</h2>"
-                : "<h2>Mejor serie (" + U[m][1] + ")</h2>") +
-              chart(mk("r")) +
-              "<h2>Plan vs. real</h2><table>" +
-              ss
-                .slice()
-                .reverse()
-                .map(
-                  (s) =>
-                    `<tr><td>${sh(s.date)}<br><small>${s.wk ? "S" + s.wk : ""}</small></td><td><small>Plan: ${(s.wk && e[5][s.wk - 1]) || "–"}</small><br>Real: ${sum(s.ex[V.i], m)}</td></tr>`,
-                )
-                .join("") +
-              "</table>"
-            : "<p class=l>Sin registros todavía. Completá este ejercicio en un entrenamiento para ver su evolución.</p>")
-        );
-      }
-      function render() {
+            function render() {
         const y = scrollY,
           a = $("#app");
         a.innerHTML = W
@@ -1228,7 +1179,13 @@
             ? hist()
             : V.p == "prog"
               ? prog()
-              : V.p == "exv"
+              : V.p == "lib"
+              ? libView()
+              : V.p == "rm"
+                ? rmView()
+                : V.p == "re"
+                  ? reView()
+                  : V.p == "exv"
                 ? exv()
                 : V.p == "xs"
                   ? xs()
@@ -1276,7 +1233,7 @@
         (!U[m][0] || String(s.k).trim() !== "") && String(s.r).trim() !== "";
       function fix(i) {
         const x = W.ex[i],
-          m = D[W.day].e[i][1];
+          m = WE()[i][1];
         x.sets.forEach((s) => (s.ok = req(m, s) ? 1 : 0));
         x.done = x.sets.length && x.sets.every((s) => s.ok) ? 1 : 0;
       }
@@ -1343,7 +1300,7 @@
         },
         F = (v) => String(v).trim().replace(",", ".");
       function txt(s, g) {
-        const d = D[s.day],
+        const d = { t: R(s.day).t, e: RE(s) },
           L = [];
         let c = 0;
         if (g)
@@ -1366,7 +1323,7 @@
             m = e[1],
             u = m == "t" || m == "kt" ? " s" : "",
             hk = !!U[m][0],
-            p = pl(s.day, i, s.wk);
+            p = plE(s.day, i, s.wk, e);
           let ok = 0;
           const Q = [];
           x.sets.forEach((a, j) => {
@@ -2522,7 +2479,7 @@
             ss.forEach((s) => {
               const b =
                 Object.values(s.ex).length &&
-                D[s.day].e
+                RE(s)
                   .map((e, i) => ({ e, x: s.ex[i] }))
                   .filter((o) => KEY.test(o.e[0]) && o.x && o.x.sets.some(has))
                   .map((o) => {
@@ -3302,9 +3259,9 @@
           db.wu = Date.now();
           if (W) {
             W.wk = n;
-            D[W.day].e.forEach((e, q) => {
+            WE().forEach((e, q) => {
               const z = W.ex[q],
-                p = pl(W.day, q, n),
+                p = plE(W.day, q, n, e),
                 c = (p && p[1]) || e[2];
               if (!z.sets.some((s) => has(s) || s.ok)) {
                 while (z.sets.length < c) z.sets.push({ k: "", r: "", ok: 0 });
@@ -3324,7 +3281,7 @@
           save();
           W = null;
         } else if (a == "rep") {
-          const m = D[W.day].e[i][1],
+          const m = WE()[i][1],
             o = x.sets[j];
           if (!req(m, o)) {
             toast("Completá primero esta serie");
@@ -3342,9 +3299,16 @@
           x.sets.pop();
           fix(i);
         } else if (a == "fin" || a == "xe") {
+          if (W.rtc) {
+            V.sc = 1;
+            toast("Elegí el alcance de los cambios de la rutina");
+            render();
+            return;
+          }
           const ed = W.edit,
             o = Object.assign({}, W);
           delete o.edit;
+          delete o.rtc;
           o.st = "done";
           o.u = Date.now();
           db.s = db.s.filter((s) => s.id != W.id);
@@ -3421,7 +3385,7 @@
             { edit: true },
             JSON.parse(JSON.stringify(db.s.find((s) => s.id == t.dataset.id))),
           );
-        } else if (a == "exv") V = { p: "exv", d: t.dataset.d, i: +i };
+        } else if (a == "exv") V = { p: "exv", d: t.dataset.d, i: +i, n: t.dataset.n };
         else if (a == "pback") V = { p: "prog" };
         else if (a == "exp") {
           const j = JSON.stringify(db.s);
