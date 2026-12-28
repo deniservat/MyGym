@@ -363,3 +363,24 @@ document.addEventListener("click", (e) => {
   else return;
   render();
 });
+// ---------------- Texto editable bajo el título de cada ejercicio (override por rutina, sincronizado vía db.x) ----------------
+const ovk = (d, i) => "ov:" + d + ":" + i;
+const ov = (d, i, df) => esc((X(ovk(d, i)) || {}).t || df);
+const ovp = (d, i, wk) => ((X(ovk(d, i)) || {}).p || {})[wk] || "";
+function oedit(d, i, e) {
+  const o = X(ovk(d, i)) || {}, wk = W && W.wk;
+  return `<div class=pl style="margin:6px 0"><p class=l>Texto bajo el título</p><textarea id=ov_t rows=2>${esc(o.t || e[3])}</textarea>${wk ? `<p class=l>Plan S${wk}</p><textarea id=ov_p rows=3>${esc(ovp(d, i, wk) || e[5][wk - 1] || "")}</textarea>` : ""}<div class=r><button class=pri data-g=osave data-i=${i}>Guardar texto</button><button data-g=ores data-i=${i}>Restaurar original</button><button data-g=ox>Cerrar</button></div><p class=n>Cambia solo el texto de la rutina; no toca tus resultados.</p></div>`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
+  const a = t.dataset.g, i = +t.dataset.i;
+  if (a == "oedit") V.oe = V.oe === i ? null : i;
+  else if (a == "osave") {
+    const k = ovk(W.day, i), o = Object.assign({}, X(k) || {}), tx = $("#ov_t").value.trim();
+    o.t = tx; if (W.wk && $("#ov_p")) o.p = Object.assign({}, o.p, { [W.wk]: $("#ov_p").value.trim() });
+    XS(k, o); V.oe = null;
+  } else if (a == "ores") { XD(ovk(W.day, i)); V.oe = null; }
+  else if (a == "ox") V.oe = null;
+  else return;
+  render();
+});

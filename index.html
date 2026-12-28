@@ -1109,7 +1109,7 @@
                 L = last(W.day, i),
                 two = u[0] ? "" : " t";
               return (
-                `<section class="c${x.done ? " ok" : ""}"><div class=h><span class=chk>✓</span><div><b>${e[0]}</b><small>${e[3]}</small></div></div>${W.wk ? `<div class=pl><b>Plan S${W.wk}:</b> ${e[5][W.wk - 1] || e[3] + " (el PDF no trae objetivo para esta semana)"}</div>` : "<p class=l>Elegí la semana para ver el plan.</p>"}${e[4] ? `<p class=n>${e[4]}</p>` : ""}${L ? `<p class=l>Última vez (${sh(L.date)}): ${sum(L.ex[i], e[1])}</p>` : ""}
+                `<section class="c${x.done ? " ok" : ""}"><div class=h><span class=chk>✓</span><div><b>${e[0]}</b><small>${ov(W.day, i, e[3])}</small> <button data-g=oedit data-i=${i} style="min-height:32px;padding:0 10px;font-size:14px" aria-label="Editar texto">✎</button></div></div>${V.oe === i ? oedit(W.day, i, e) : ""}${W.wk ? `<div class=pl><b>Plan S${W.wk}:</b> ${esc(ovp(W.day, i, W.wk)) || e[5][W.wk - 1] || e[3] + " (el PDF no trae objetivo para esta semana)"}</div>` : "<p class=l>Elegí la semana para ver el plan.</p>"}${e[4] ? `<p class=n>${e[4]}</p>` : ""}${L ? `<p class=l>Última vez (${sh(L.date)}): ${sum(L.ex[i], e[1])}</p>` : ""}
 <div class="s hd${two}"><span></span>${u[0] ? "<span>kg</span>" : ""}<span>${u[1]}</span><span></span></div>` +
                 x.sets
                   .map((s, j) => {
@@ -3275,7 +3275,7 @@
       }
       document.addEventListener("click", (e) => {
         const t = e.target.closest("[data-a]");
-        if (!t || t.tagName == "INPUT") return;
+        if (!t || /INPUT|TEXTAREA/.test(t.tagName)) return;
         const a = t.dataset.a,
           i = t.dataset.i,
           j = t.dataset.j,
