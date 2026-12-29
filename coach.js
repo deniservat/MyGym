@@ -193,8 +193,8 @@ function guide(d) {
   const pt = patLines(), low = w.en <= 2 || w.sl <= 2 || sy.includes("Dolor") || sy.includes("Fatiga"), hi = w.en >= 4 && !(w.sl <= 2);
   const out = { P, phase: P ? `${P.name} (estimada, confianza ${P.conf})` : "Sin datos suficientes para estimar la fase" };
   out.energy = w.en ? `Registraste energía ${w.en}/5 hoy${w.sl ? " y sueño " + w.sl + "/5" : ""}: eso pesa más que la fase.` : pt.be && P && P.name == pt.be ? `En tus registros esta suele ser una fase de mayor energía (${enPat().cyc} ciclos analizados).` : "Todavía no hay patrones personales suficientes; se usan pautas generales.";
-  const rot = DAYS().sort((a, b) => ((db.s.filter((s) => s.day == a && s.st != "plan").sort(cmp).at(-1) || { date: "0" }).date < (db.s.filter((s) => s.day == b && s.st != "plan").sort(cmp).at(-1) || { date: "0" }).date ? -1 : 1))[0];
-  out.train = low ? "Hoy podría ser un día de descanso, caminata o movilidad; si entrenás, una sesión más liviana." : since === 0 ? "Ya entrenaste hoy; priorizá recuperación." : since === 1 ? "Entrenaste ayer: podés espaciar un día más si no te sentís recuperada." : hi && P && ["Follicular", "Ovulatory"].includes(P.name) ? `Buen día para una sesión exigente con progresión si te sentís recuperada (sugerencia: rutina ${rot}). El fallo solo puntual y con buena técnica.` : `Podés entrenar con normalidad (rutina que hace más que no hacés: ${rot}) y ajustar según cómo te sientas.`;
+  const rot = nextR(db.s);
+  out.train = low ? "Hoy podría ser un día de descanso, caminata o movilidad; si entrenás, una sesión más liviana." : since === 0 ? "Ya entrenaste hoy; priorizá recuperación." : since === 1 ? "Entrenaste ayer: podés espaciar un día más si no te sentís recuperada." : hi && P && ["Follicular", "Ovulatory"].includes(P.name) ? `Buen día para una sesión exigente con progresión si te sentís recuperada (sugerencia: ${rot ? RL(rot) : "a elección"}). El fallo solo puntual y con buena técnica.` : `Podés entrenar con normalidad (rutina que hace más que no hacés: ${rot ? RL(rot) : "a elección"}) y ajustar según cómo te sientas.`;
   const t = tot(dayAll(d)), goal = GOAL();
   out.nut = (g ? g.nu.split(".")[0] + ". " : "Proteína, carbohidratos y grasas en comidas completas. ") + (dayAll(d).length && new Date().getHours() >= 15 && t.p < goal * 0.6 ? `Hoy llevás ${r1(t.p)} de ${goal} g de proteína. ` : "") + (P && P.name == "Luteal" && sy.includes("Apetito") ? "Si hay más hambre, aumentá las porciones; no hace falta restringir." : "");
   out.listen = "Tu energía, síntomas y recuperación reales tienen prioridad sobre las predicciones del calendario." + (P && P.conf == "baja" ? " La predicción es incierta, así que tomá la fase con cautela." : "");
@@ -314,7 +314,7 @@ const doneS = () => db.s.filter((s) => s.st != "plan").sort(cmp);
 const bins = () => `<h2>Insights personales</h2><div class=card><b>Energía (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).en })).filter((x) => x.v))}<b>Sueño (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).sl })).filter((x) => x.v))}<b>Tolerancia (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).tl })).filter((x) => x.v))}<b>Libido (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).lb })).filter((x) => x.v))}<b>Proteína (g) por fase estimada</b>${grp(WSall())}${relTable()}<p class=n>Son asociaciones en tus propios datos, no causas. Las fases son estimaciones por calendario y no reemplazan lo que sentís.</p></div>`;
 // History: filtros por rutina y fecha (V.hf, V.hd)
 const histS = () => db.s.filter((s) => (!V.hf || s.day == V.hf) && (!V.hd || s.date == V.hd));
-const histTools = () => `<div class=wk>${["", ...DAYS()].map((k) => `<button data-g=hf data-i="${k}" class="${(V.hf || "") == k ? "on" : ""}" style="min-height:38px">${k || "Todas"}</button>`).join("")}</div><div class=r><button data-g=hcal data-k=t>📅 Calendario</button>${V.hd ? `<button data-g=hclr>Día ${dm(V.hd)} ✕</button>` : ""}</div>${V.calo ? calHTML("t") : ""}`;
+const histTools = () => `${sel("hf_s", [["", "Todas las rutinas"], ...[...new Set([...DAYS(), ...db.s.map((s) => s.day)])].map((d) => [d, RL(d)])], V.hf || "")}<div class=r><button data-g=hcal data-k=t>📅 Calendario</button>${V.hd ? `<button data-g=hclr>Día ${dm(V.hd)} ✕</button>` : ""}</div>${V.calo ? calHTML("t") : ""}`;
 function progExtra() {
   const g = {}; doneS().forEach((s) => { const w = mon(s.date); (g[w] = g[w] || { n: 0, v: 0 }); g[w].n++; g[w].v += svol(s); });
   const ws = Object.keys(g).sort().slice(-8);
@@ -329,11 +329,11 @@ function nutM() {
 }
 function insights(t) {
   const L = [], done = doneS(), ls = done.at(-1), w = X("w:" + t) || {}, tt = tot(dayAll(t)), g = GOAL(), sy = w.sy || [];
-  if (ls) { const ds = dd(ls.date, t), nm = { A: "glúteos", B: "torso y core", C: "piernas y core", D: "core y brazos" }[ls.day];
-    if (ds == 0) L.push(`Hoy ya registraste el Día ${ls.day} (${nm}).`);
-    else if (ds == 1) L.push(`Ayer hiciste el Día ${ls.day} (${nm})${/[AC]/.test(ls.day) ? ": considerá la recuperación antes de otra sesión intensa de piernas/glúteos" : ""}.`);
-    else if (ds >= 7) L.push(`Pasaron ${ds} días desde tu último entrenamiento registrado (Día ${ls.day}, ${dm(ls.date)}).`); }
-  const pl = db.s.filter((s) => s.st == "plan").sort(cmp)[0]; if (pl) L.push(`Tenés planificado el Día ${pl.day} para ${lg(pl.date)}.`);
+  if (ls) { const ds = dd(ls.date, t);
+    if (ds == 0) L.push(`Hoy ya registraste ${RL(ls.day)}.`);
+    else if (ds == 1) L.push(`Ayer hiciste ${RL(ls.day)}${RE(ls).some((e) => infer(GRP, e[0]) == "Glúteos y piernas") ? ": considerá la recuperación antes de otra sesión intensa de piernas/glúteos" : ""}.`);
+    else if (ds >= 7) L.push(`Pasaron ${ds} días desde tu último entrenamiento registrado (${RL(ls.day)}, ${dm(ls.date)}).`); }
+  const pl = db.s.filter((s) => s.st == "plan").sort(cmp)[0]; if (pl) L.push(`Tenés planificado ${RL(pl.day)} para ${lg(pl.date)}.`);
   if (dayAll(t).length) L.push(tt.p >= g ? `Objetivo de proteína alcanzado: ${r1(tt.p)} de ${g} g.` : `Llevás ${r1(tt.p)} g de proteína; faltan ${r1(g - tt.p)} g para tu objetivo de ${g} g.`);
   else { const ld = XK("n:").map((k) => k.slice(2)).filter((d) => d < t && dayAll(d).length).sort().at(-1); if (ld && dd(ld, t) >= 3) L.push(`Hace ${dd(ld, t)} días que no registrás comidas (último: ${dm(ld)}).`); }
   if (w.en <= 2 || sy.length) L.push(`Hoy registraste ${w.en ? "energía " + w.en + "/5" : ""}${w.en && sy.length ? " y " : ""}${sy.length ? "síntomas (" + sy.join(", ") + ")" : ""}: priorizá recuperación y entrená solo si te sentís bien.`);
@@ -343,14 +343,14 @@ function dash() {
   const t = today(), P = CP(t), w = X("w:" + t), g = GOAL(), tt = tot(dayAll(t)), done = doneS(), ls = done.at(-1), w0 = mon(t), wn = done.filter((s) => mon(s.date) == w0), pw = done.filter((s) => mon(s.date) == addd(w0, -7));
   const wa = WS(w0), we = XK("w:").filter((k) => mon(k.slice(2)) == w0).map((k) => X(k)), ens = we.map((x) => x.en).filter(Boolean);
   const sc = {}; we.forEach((x) => (x.sy || []).forEach((s) => (sc[s] = (sc[s] || 0) + 1)));
-  const rot = DAYS().sort((a, b) => ((done.filter((s) => s.day == a).at(-1) || { date: "0" }).date < (done.filter((s) => s.day == b).at(-1) || { date: "0" }).date ? -1 : 1))[0];
+  const rot = nextR(done);
   const I = insights(t), pt = patLines(), v1 = wn.reduce((s, x) => s + svol(x), 0), v0 = pw.reduce((s, x) => s + svol(x), 0), nx = db.s.filter((s) => s.st == "plan").sort(cmp)[0];
   const row = (a, b) => `<p style="margin:6px 0"><small>${a}</small><br>${b}</p>`;
   return `<small>${fmt(t, { weekday: "long", day: "numeric", month: "long" })}</small><h1>Inicio</h1><small id=sy>${syncLine()}</small>` +
-    (db.d ? `<div class=card style="margin-top:12px"><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>` : "") +
-    ciCard() + `<h2>Hoy</h2><div class=card>${row("Ciclo", P ? `Día ${P.n} · fase ${P.name} <small>(estimada, confianza ${P.conf})</small>` : "<span class=l>Sin datos suficientes para estimar</span>")}${row("Alimentación", `${r1(tt.p)} / ${g} g de proteína${bar(tt.p, g)}${dayAll(t).length ? "" : "<small>Nada registrado hoy</small>"}`)}${row("Entrenamiento", `${ls ? "Último: " + lg(ls.date) + " · Día " + ls.day : "Sin sesiones registradas"}<br>Próxima: ${nx ? "Día " + nx.day + " (planificada, " + sh(nx.date) + ")" : "Día " + rot + " <small>(sugerida: la que hace más que no hacés)</small>"}`)}${row("Registro de hoy", w ? `${w.en ? "energía " + w.en + "/5 " : ""}${w.sl ? "· sueño " + w.sl + "/5 " : ""}${w.tl ? "· tolerancia " + w.tl + "/5 " : ""}${w.lb ? "· libido " + w.lb + "/5 " : ""}${(w.sy || []).length ? "· " + w.sy.join(", ") : ""}` || "registrado" : "<span class=l>Sin registro</span>")}<div class=r><button data-a=nav data-p=tr>Training</button><button data-x=wl>Registrar hoy</button></div></div>` +
+    (db.d ? `<div class=card style="margin-top:12px"><b>Sesión en curso · ${RH(db.d.day)}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>` : "") +
+    ciCard() + `<h2>Hoy</h2><div class=card>${row("Ciclo", P ? `Día ${P.n} · fase ${P.name} <small>(estimada, confianza ${P.conf})</small>` : "<span class=l>Sin datos suficientes para estimar</span>")}${row("Alimentación", `${r1(tt.p)} / ${g} g de proteína${bar(tt.p, g)}${dayAll(t).length ? "" : "<small>Nada registrado hoy</small>"}`)}${row("Entrenamiento", `${ls ? "Último: " + lg(ls.date) + " · " + RH(ls.day) : "Sin sesiones registradas"}<br>Próxima: ${nx ? RH(nx.day) + " (planificada, " + sh(nx.date) + ")" : (rot ? RH(rot) + " <small>(sugerida: la que hace más que no hacés)</small>" : "Sin rutinas creadas")}`)}${row("Registro de hoy", w ? `${w.en ? "energía " + w.en + "/5 " : ""}${w.sl ? "· sueño " + w.sl + "/5 " : ""}${w.tl ? "· tolerancia " + w.tl + "/5 " : ""}${w.lb ? "· libido " + w.lb + "/5 " : ""}${(w.sy || []).length ? "· " + w.sy.join(", ") : ""}` || "registrado" : "<span class=l>Sin registro</span>")}<div class=r><button data-a=nav data-p=tr>Training</button><button data-x=wl>Registrar hoy</button></div></div>` +
     `<h2>Insights del día</h2>${gcard()}<div class=card>${I.length ? I.map((x) => `<p style="margin:6px 0">• ${x}</p>`).join("") : "<p class=l>Todavía no hay datos suficientes para sugerencias contextuales.</p>"}</div>` +
-    `<h2>Esta semana</h2><div class=card><b>Training</b><p class=l>${wn.length} entrenamiento(s) · ${DAYS().map((k) => k + "×" + wn.filter((s) => s.day == k).length).join("  ")}${pw.length ? ` · volumen ${v1} kg vs ${v0} kg la semana anterior` : ""}</p><b>Nutrition</b><p class=l>${wa.length ? `Proteína promedio ${r1(AV(wa.map((x) => x.p)))} g · objetivo alcanzado ${wa.filter((x) => x.p >= g).length} de ${wa.length} días · ${wa.length}/7 días registrados` : "Sin comidas registradas esta semana"}</p><b>Cycle &amp; wellbeing</b><p class=l>${P ? "Fase estimada: " + P.name : "Fase sin datos"}${ens.length ? " · energía promedio " + r1(AV(ens)) + "/5 (" + ens.length + " registros)" : " · sin registros de energía"}${Object.keys(sc).length ? " · síntomas: " + Object.entries(sc).map(([k, v]) => k + " ×" + v).join(", ") : ""}</p></div>` +
+    `<h2>Esta semana</h2><div class=card><b>Training</b><p class=l>${wn.length} entrenamiento(s) · ${[...new Set(wn.map((s) => s.day))].map((k) => RH(k) + " ×" + wn.filter((s) => s.day == k).length).join(", ")}${pw.length ? ` · volumen ${v1} kg vs ${v0} kg la semana anterior` : ""}</p><b>Nutrition</b><p class=l>${wa.length ? `Proteína promedio ${r1(AV(wa.map((x) => x.p)))} g · objetivo alcanzado ${wa.filter((x) => x.p >= g).length} de ${wa.length} días · ${wa.length}/7 días registrados` : "Sin comidas registradas esta semana"}</p><b>Cycle &amp; wellbeing</b><p class=l>${P ? "Fase estimada: " + P.name : "Fase sin datos"}${ens.length ? " · energía promedio " + r1(AV(ens)) + "/5 (" + ens.length + " registros)" : " · sin registros de energía"}${Object.keys(sc).length ? " · síntomas: " + Object.entries(sc).map(([k, v]) => k + " ×" + v).join(", ") : ""}</p></div>` +
     `<h2>Personal insights</h2><div class=card>${pt.L.map((x) => `<p style="margin:6px 0">${x}</p>`).join("")}<p class=n>Asociaciones, no causas. Las fases son predicciones, no datos medidos.</p></div>`;
 }
 document.addEventListener("change", () => {});
@@ -369,8 +369,8 @@ const ovk = (d, i) => "ov:" + d + ":" + NK(WE()[i][0]);
 const ov = (d, i, df) => esc((X(ovk(d, i)) || {}).t || df);
 const ovp = (d, i, wk) => ((X(ovk(d, i)) || {}).p || {})[wk] || "";
 function oedit(d, i, e) {
-  const o = X(ovk(d, i)) || {}, wk = W && W.wk;
-  return `<div class=pl style="margin:6px 0"><p class=l>Texto bajo el título</p><textarea id=ov_t rows=2>${esc(o.t || e[3])}</textarea>${wk ? `<p class=l>Plan S${wk}</p><textarea id=ov_p rows=3>${esc(ovp(d, i, wk) || e[5][wk - 1] || "")}</textarea>` : ""}<div class=r><button class=pri data-g=osave data-i=${i}>Guardar texto</button><button data-g=ores data-i=${i}>Restaurar original</button><button data-g=ox>Cerrar</button></div><p class=n>Cambia solo el texto de la rutina; no toca tus resultados.</p></div>`;
+  const o = X(ovk(d, i)) || {};
+  return `<div class=pl style="margin:6px 0"><p class=l>Texto bajo el título</p><textarea id=ov_t rows=2>${esc(o.t || e[3])}</textarea><div class=r><button class=pri data-g=osave data-i=${i}>Guardar texto</button><button data-g=ores data-i=${i}>Restaurar original</button><button data-g=ox>Cerrar</button></div><p class=n>Cambia solo el texto de la rutina; no toca tus resultados.</p></div>`;
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
@@ -378,7 +378,7 @@ document.addEventListener("click", (e) => {
   if (a == "oedit") V.oe = V.oe === i ? null : i;
   else if (a == "osave") {
     const k = ovk(W.day, i), o = Object.assign({}, X(k) || {}), tx = $("#ov_t").value.trim();
-    o.t = tx; if (W.wk && $("#ov_p")) o.p = Object.assign({}, o.p, { [W.wk]: $("#ov_p").value.trim() });
+    o.t = tx;
     XS(k, o); V.oe = null;
   } else if (a == "ores") { XD(ovk(W.day, i)); V.oe = null; }
   else if (a == "ox") V.oe = null;
@@ -391,7 +391,11 @@ document.addEventListener("click", (e) => {
 // Entrada de ejercicio: [nombre, modo, series, objetivo, instrucciones, plan[], planSeries|null, descanso, peso]
 const NK = (s) => NA(s).replace(/\s+/g, " ").trim(), cl = (x) => JSON.parse(JSON.stringify(x));
 const plE = (day, i, w, e) => (e && e[6] !== undefined ? (w && e[6] && e[6][w - 1]) || null : pl(day, i, w));
-const CL = () => X("rl") || [], DAYS = () => [..."ABCD", ...CL()];
+const CL = () => X("rl") || [], DAYS = () => [..."ABCD", ...CL()].filter((d) => !X("rdel:" + d));
+// El ID (s.day) es estable; el nombre se lee siempre de la definición, que se conserva aunque se elimine la rutina
+const RL = (d) => (/^[A-D]$/.test(d) ? "Día " + d + " · " : "") + R(d).t + (DAYS().includes(d) ? "" : " (eliminada)");
+const RH = (d) => esc(RL(d));
+const nextR = (L) => { const at = (d) => (L.filter((s) => s.day == d && s.st != "plan").sort(cmp).at(-1) || { date: "0" }).date; return DAYS().sort((a, b) => (at(a) < at(b) ? -1 : 1))[0]; };
 const R = (d) => { const o = X("rt:" + d) || {}, b = D[d] || {}; return { t: o.t || b.t || d, e: o.e || b.e || [], desc: o.desc || "" }; };
 const ER = (d) => R(d).e, RE = (s) => s.rt || (D[s.day] ? D[s.day].e : R(s.day).e), WE = () => W.rt || ER(W.day);
 const snap = (d) => ER(d).map((e, i) => { const c = cl(e); if (c[6] === undefined) c[6] = (PL[d] && PL[d][i]) || null; return c; });
@@ -413,8 +417,8 @@ const newE = (o) => [o.n, o.m, o.s, o.sub || `${o.s} series`, o.ins || "", [], n
 const libE = (nm) => (LIB()[NK(nm)] || { ref: [nm, "kr", 3, "", "", []] }).ref;
 function progList() {
   const seen = new Set(), L = LIB();
-  let h = DAYS().map((k) => `<h2>Día ${k} · ${esc(R(k).t)}</h2>` + R(k).e.map((e, i) => { seen.add(NK(e[0])); return `<button class=hi data-a=exv data-d=${k} data-i=${i} data-n="${esc(e[0])}">${esc(e[0])}</button>`; }).join("")).join("");
-  const ot = Object.values(L).filter((o) => !seen.has(o.k) && db.s.some((s) => s.rt && s.rt.some((e) => NK(e[0]) == o.k)));
+  let h = DAYS().map((k) => `<h2>${RH(k)}</h2>` + R(k).e.map((e, i) => { seen.add(NK(e[0])); return `<button class=hi data-a=exv data-d=${k} data-i=${i} data-n="${esc(e[0])}">${esc(e[0])}</button>`; }).join("")).join("");
+  const ot = Object.values(L).filter((o) => !seen.has(o.k) && db.s.some((s) => RE(s).some((e) => NK(e[0]) == o.k)));
   return h + (ot.length ? `<h2>Otros ejercicios con historial</h2>` + ot.map((o) => `<button class=hi data-a=exv data-d=A data-i=0 data-n="${esc(o.n)}">${esc(o.n)}</button>`).join("") : "");
 }
 function exv() {
@@ -422,8 +426,8 @@ function exv() {
   db.s.forEach((s) => { if (s.st == "plan") return; const j = RE(s).findIndex((x) => NK(x[0]) == NK(nm)); if (j >= 0 && s.ex[j] && s.ex[j].sets.some(has)) hit.push({ s, x: s.ex[j], e: RE(s)[j] }); });
   hit.sort((a, b) => cmp(a.s, b.s));
   const e = (hit.at(-1) || {}).e || libE(nm), m = e[1], mk = (f) => hit.map((h) => ({ d: h.s.date, v: Math.max(0, ...h.x.sets.map((a) => num(a[f]) || 0)) }));
-  return `<header><button data-a=pback>‹</button><div><b>${esc(nm)}</b><small>${esc(e[3] || "")}</small></div></header><h2>Planificación (PDF)</h2>${(e[5] || []).length ? e[5].map((h) => `<p class=n>${h}</p>`).join("") : "<p class=l>Sin planificación cargada.</p>"}` +
-    (hit.length ? (U[m][0] ? "<h2>Peso máximo (kg)</h2>" + chart(mk("k")) + "<h2>Repeticiones (mejor serie)</h2>" : "<h2>Mejor serie (" + U[m][1] + ")</h2>") + chart(mk("r")) + "<h2>Plan vs. real</h2><table>" + hit.slice().reverse().map((h) => `<tr><td>${sh(h.s.date)}<br><small>${h.s.wk ? "S" + h.s.wk : ""} · Día ${h.s.day}</small></td><td><small>Plan: ${(h.s.wk && (h.e[5] || [])[h.s.wk - 1]) || "–"}</small><br>Real: ${sum(h.x, h.e[1])}</td></tr>`).join("") + "</table>" : "<p class=l>Sin registros todavía. Completá este ejercicio en un entrenamiento para ver su evolución.</p>");
+  return `<header><button data-a=pback>‹</button><div><b>${esc(nm)}</b><small>${esc(e[3] || "")}</small></div></header><h2>Notas de tu rutina</h2>${(e[5] || []).length ? e[5].map((h) => `<p class=n>${h}</p>`).join("") : "<p class=l>Sin notas cargadas.</p>"}` +
+    (hit.length ? (U[m][0] ? "<h2>Peso máximo (kg)</h2>" + chart(mk("k")) + "<h2>Repeticiones (mejor serie)</h2>" : "<h2>Mejor serie (" + U[m][1] + ")</h2>") + chart(mk("r")) + "<h2>Objetivo vs. real</h2><table>" + hit.slice().reverse().map((h) => `<tr><td>${sh(h.s.date)}<br><small>${RH(h.s.day)}</small></td><td><small>Objetivo: ${esc(h.e[3] || "–")}</small><br>Real: ${sum(h.x, h.e[1])}</td></tr>`).join("") + "</table>" : "<p class=l>Sin registros todavía. Completá este ejercicio en un entrenamiento para ver su evolución.</p>");
 }
 // ---- operaciones sobre la lista de ejercicios (sesión W o editor de rutina V.re) ----
 const exArr = () => Object.keys(W.ex).sort((a, b) => a - b).map((k) => W.ex[k]);
@@ -446,7 +450,7 @@ const exCtl = (i, always) => (!V.rem && !always ? "" : `<div class=r style="marg
 // ---- selector de biblioteca ----
 function libRes(mode) {
   const q = NK(V.lq || ""), L = Object.values(LIB()).filter((o) => (!q || o.k.includes(q) || NK(o.g).includes(q)) && (!V.lfg || o.g == V.lfg) && (!V.lfq || o.q == V.lfq) && (!V.lfm || o.m == V.lfm)).sort((a, b) => (a.k < b.k ? -1 : 1));
-  return L.length ? L.map((o) => `<button class=hi data-g=${mode == "pk" ? "pkadd" : "lopen"} data-n="${esc(o.n)}">${esc(o.n)}<br><small>${o.g} · ${o.q} · ${TP[o.m]}${o.src.length ? " · en " + o.src.join(", ") : ""}</small></button>`).join("") : "<p class=l>Sin resultados.</p>";
+  return L.length ? L.map((o) => `<button class=hi data-g=${mode == "pk" ? "pkadd" : "lopen"} data-n="${esc(o.n)}">${esc(o.n)}<br><small>${o.g} · ${o.q} · ${TP[o.m]}${o.src.length ? " · en " + o.src.map(RH).join(", ") : ""}</small></button>`).join("") : "<p class=l>Sin resultados.</p>";
 }
 function libFilters() {
   const L = Object.values(LIB()), u = (f) => [["", "Todos"], ...[...new Set(L.map((o) => o[f]))].sort().map((x) => [x, x])];
@@ -457,22 +461,22 @@ function newForm() {
   return `<div class=pl style="margin:8px 0"><b>${nw ? "Nuevo ejercicio" : "Información del ejercicio"}</b>${nw ? fld("nx_n", "Nombre", o.n) : `<p><b>${esc(o.n)}</b><br><small>El nombre identifica su historial y no se cambia.</small></p>`}<p class=l style="margin:8px 0 2px">Grupo muscular</p>${sel("nx_g", [...GRP.map(([g]) => g), "Glúteos y piernas" && "Otro"].filter((v, i, a) => a.indexOf(v) == i).map((x) => [x, x]), o.g)}<p class=l style="margin:8px 0 2px">Equipamiento</p>${sel("nx_q", [...EQP.map(([q]) => q), "Sin equipo"].map((x) => [x, x]), o.q)}<p class=l style="margin:8px 0 2px">Tipo</p>${sel("nx_m", Object.entries(TP), o.m)}${fld("nx_s", "Series por defecto", o.s)}${fld("nx_sub", "Objetivo por defecto", o.sub)}${fld("nx_i", "Instrucciones por defecto", o.ins, 1)}<div class=r><button class=pri data-g=lsave>Guardar</button><button data-g=lcx>Cancelar</button></div></div>`;
 }
 const pkHTML = () => `<div class=card><b>Agregar ejercicio</b><input id=lq data-g=lq placeholder="Buscar por nombre…" value="${esc(V.lq || "")}" style="font-size:16px;margin-top:6px">${libFilters()}<div id=lres style="margin-top:6px">${libRes("pk")}</div><div class=r><button data-g=lnewp>+ Crear ejercicio nuevo</button><button data-g=pkx>Cerrar</button></div>${V.lnew ? newForm() : ""}</div>`;
-const edBar = () => V.sc ? `<div class=card><b>¿Dónde guardar los cambios de la rutina ${W.day}?</b><p class=l>Solo esta sesión no toca tu rutina. Actualizar la rutina global la cambia para los próximos entrenamientos; tus sesiones anteriores no se modifican.</p><div class=r><button class=pri data-g=scs>Solo esta sesión</button>${W.edit ? "" : "<button class=pri data-g=scg>Actualizar rutina global</button>"}<button data-g=scx>Seguir editando</button></div></div>` : `<div class=card><div class=r><button data-g=rem>${V.rem ? "Listo" : "Editar rutina"}</button>${V.rem ? "<button data-g=pkopen>+ Agregar ejercicio</button>" : ""}</div>${V.pk ? pkHTML() : ""}</div>`;
+const edBar = () => V.sc ? `<div class=card><b>¿Dónde guardar los cambios de ${RH(W.day)}?</b><p class=l>Solo esta sesión no toca tu rutina. Actualizar la rutina global la cambia para los próximos entrenamientos; tus sesiones anteriores no se modifican.</p><div class=r><button class=pri data-g=scs>Solo esta sesión</button>${W.edit ? "" : "<button class=pri data-g=scg>Actualizar rutina global</button>"}<button data-g=scx>Seguir editando</button></div></div>` : `<div class=card><div class=r><button data-g=rem>${V.rem ? "Listo" : "Editar rutina"}</button>${V.rem ? "<button data-g=pkopen>+ Agregar ejercicio</button>" : ""}</div>${V.pk ? pkHTML() : ""}</div>`;
 // ---- gestión de rutinas ----
 const tb = () => `<header><button data-g=tback>‹</button><div><b>%T</b></div></header>`;
 function rmView() {
-  return tb().replace("%T", "Rutinas") + DAYS().map((d) => { const r = R(d), cu = !D[d], mo = !!X("rt:" + d); return `<div class=card><b>Día ${d} · ${esc(r.t)}</b>${mo && !cu ? " <small>(modificada)</small>" : ""}<p class=l>${r.e.length} ejercicios${r.desc ? " · " + esc(r.desc) : ""}</p><div class=r><button data-g=rted data-d=${d}>Editar</button><button data-g=rtdup data-d=${d}>Duplicar</button>${cu ? `<button data-g=rtdel data-d=${d}>Eliminar</button>` : mo ? `<button data-g=rtres data-d=${d}>Restaurar original</button>` : ""}</div></div>`; }).join("") + `<div class=r><button class=pri data-g=rtnew>+ Nueva rutina</button></div><p class=n>Editar o eliminar una rutina nunca modifica tus sesiones ya registradas.</p>`;
+  return tb().replace("%T", "Rutinas") + DAYS().map((d) => { const r = R(d), cu = !D[d], mo = !!X("rt:" + d); return `<div class=card><b>${RH(d)}</b>${mo && !cu ? " <small>(modificada)</small>" : ""}<p class=l>${r.e.length} ejercicios${r.desc ? " · " + esc(r.desc) : ""}</p><div class=r><button data-g=rted data-d=${d}>Editar</button><button data-g=rtdup data-d=${d}>Duplicar</button>${mo && !cu ? `<button data-g=rtres data-d=${d}>Restaurar original</button>` : ""}<button data-g=rtdel data-d=${d}>Eliminar</button></div></div>`; }).join("") + `<div class=r><button class=pri data-g=rtnew>+ Nueva rutina</button></div><p class=n>Editar o eliminar una rutina nunca modifica tus sesiones ya registradas.</p>`;
 }
 function reView() {
   const r = V.re;
-  return tb().replace("%T", r.id ? "Editar rutina " + r.id : "Nueva rutina") + `<div class=card>${fld("re_t", "Nombre (ej: Full Body, Movilidad)", r.t)}${fld("re_d", "Descripción u objetivo", r.desc)}</div>` + (r.e.length ? r.e.map((e, i) => `<div class=card><b>${esc(e[0])}</b><br><small>${esc(e[3] || "")}${exMeta(e)}</small>${exCtl(i, 1)}</div>`).join("") : "<p class=l>Todavía no hay ejercicios.</p>") + `<div class=card><div class=r><button data-g=pkopen>+ Agregar ejercicio</button></div>${V.pk ? pkHTML() : ""}</div><div class=r><button class=pri data-g=rtsave>Guardar rutina</button><button data-g=rtcx>Cancelar</button></div>`;
+  return tb().replace("%T", r.id ? "Editar rutina" : "Nueva rutina") + `<div class=card>${fld("re_t", "Nombre (ej: Full Body, Movilidad)", r.t)}${fld("re_d", "Descripción u objetivo", r.desc)}</div>` + (r.e.length ? r.e.map((e, i) => `<div class=card><b>${esc(e[0])}</b><br><small>${esc(e[3] || "")}${exMeta(e)}</small>${exCtl(i, 1)}</div>`).join("") : "<p class=l>Todavía no hay ejercicios.</p>") + `<div class=card><div class=r><button data-g=pkopen>+ Agregar ejercicio</button></div>${V.pk ? pkHTML() : ""}</div><div class=r><button class=pri data-g=rtsave>Guardar rutina</button><button data-g=rtcx>Cancelar</button></div>`;
 }
 function libView() {
   return tb().replace("%T", "Biblioteca de ejercicios") + `<input id=lq data-g=lq placeholder="Buscar por nombre…" value="${esc(V.lq || "")}" style="font-size:16px">${libFilters()}<div class=r><button data-g=lnewp>+ Nuevo ejercicio</button></div>${V.lnew ? `<div class=card>${newForm()}</div>` : ""}<div id=lres style="margin-top:8px">${libRes("lib")}</div><p class=n>Editar un ejercicio cambia su información, no sus registros. Quitarlo de una rutina no lo borra de la biblioteca.</p>`;
 }
 const gv = (id) => ($("#" + id) || {}).value;
 document.addEventListener("input", (e) => { if (e.target.dataset.g == "lq") { V.lq = e.target.value; $("#lres").innerHTML = libRes(V.p == "lib" ? "lib" : "pk"); } else if (e.target.id == "re_t") V.re.t = e.target.value; else if (e.target.id == "re_d") V.re.desc = e.target.value; });
-document.addEventListener("change", (e) => { const t = e.target; if (t.id == "lf_g") V.lfg = t.value; else if (t.id == "lf_q") V.lfq = t.value; else if (t.id == "lf_m") V.lfm = t.value; else return; render(); });
+document.addEventListener("change", (e) => { const t = e.target; if (t.id == "hf_s") V.hf = t.value; else if (t.id == "lf_g") V.lfg = t.value; else if (t.id == "lf_q") V.lfq = t.value; else if (t.id == "lf_m") V.lfm = t.value; else return; render(); });
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
   const a = t.dataset.g, i = +t.dataset.i, d = t.dataset.d, n = t.dataset.n;
@@ -489,7 +493,7 @@ document.addEventListener("click", (e) => {
     V.exe = null;
   }
   else if (a == "scs") { W.rtc = 0; V.sc = 0; save(); toast("Cambios solo para esta sesión"); }
-  else if (a == "scg") { const r = R(W.day); XS("rt:" + W.day, { t: r.t, desc: r.desc, e: cl(W.rt) }); W.rtc = 0; V.sc = 0; save(); toast("Rutina " + W.day + " actualizada"); }
+  else if (a == "scg") { const r = R(W.day); XS("rt:" + W.day, { t: r.t, desc: r.desc, e: cl(W.rt) }); W.rtc = 0; V.sc = 0; save(); toast("Rutina actualizada"); }
   else if (a == "scx") { V.sc = 0; V.rem = true; }
   else if (a == "lq") return;
   else if (a == "lnewp") V.lnew = "new"; else if (a == "lcx") V.lnew = null; else if (a == "lopen") V.lnew = NK(n);
@@ -506,12 +510,12 @@ document.addEventListener("click", (e) => {
   else if (a == "rtnew") V = { p: "re", re: { id: null, t: "", desc: "", e: [] } };
   else if (a == "rted") V = { p: "re", re: { id: d, t: R(d).t, desc: R(d).desc, e: snap(d) } };
   else if (a == "rtdup") V = { p: "re", re: { id: null, t: R(d).t + " (copia)", desc: R(d).desc, e: snap(d) } };
-  else if (a == "rtres") { if (confirm("¿Volver a la versión original de la rutina " + d + "? Tus sesiones no cambian.")) XD("rt:" + d); }
-  else if (a == "rtdel") { if (confirm("¿Eliminar la rutina " + d + "? Las sesiones ya registradas se conservan.")) { XS("rl", CL().filter((x) => x != d)); } }
+  else if (a == "rtres") { if (confirm("¿Volver a la versión original de " + RL(d) + "? Tus sesiones no cambian.")) XD("rt:" + d); }
+  else if (a == "rtdel") { if (confirm("¿Eliminar " + RL(d) + "? Las sesiones ya registradas se conservan.")) { XS("rdel:" + d, 1); } }
   else if (a == "rtsave") {
     const r = V.re; r.t = (gv("re_t") || "").trim(); r.desc = (gv("re_d") || "").trim();
     if (!r.t) return toast("Falta el nombre de la rutina"); if (!r.e.length) return toast("Agregá al menos un ejercicio");
-    let id = r.id; if (!id) { id = [..."EFGHIJKLMNOPQRSTUVWXYZ"].find((c) => !DAYS().includes(c)); if (!id) return toast("Límite de rutinas alcanzado"); XS("rl", [...CL(), id]); }
+    let id = r.id; if (!id) { id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); XS("rl", [...CL(), id]); }
     XS("rt:" + id, { t: r.t, desc: r.desc, e: cl(r.e) }); toast("Rutina guardada"); V = { p: "rm" };
   }
   else if (a == "rtcx") V = { p: "rm" };
