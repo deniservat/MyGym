@@ -175,6 +175,7 @@ function patLines() {
   };
   const e = enPat(), p = perfPat();
   const be = f(e, "Energía (1–5)", (v) => r1(v)), bp = f(p, "Rendimiento en Hip Thrust/Búlgara/Prensa vs. tu propia tendencia", (v) => (v >= 1 ? "+" : "") + r1((v - 1) * 100) + "%");
+  [["sl", "Sueño"], ["tl", "Tolerancia emocional"], ["lb", "Libido"]].forEach(([k, n]) => f(metPat(k), n + " (1–5)", (v) => r1(v)));
   return { L, be, bp };
 }
 // ---------------- Contenido educativo (editable) ----------------
@@ -310,7 +311,7 @@ const trnav = (c) => `<div class=wk style="margin-bottom:10px">${[["tr", "Workou
 const navOn = (k) => k == "tr" ? ["tr", "hist", "prog", "exv", "xs", "lib", "rm", "re"].includes(V.p) : k == "cyc" ? ["cyc", "gd"].includes(V.p) : k == "home" ? ["home", "body"].includes(V.p) : V.p == k;
 const svol = (s) => { let v = 0; RE(s).forEach((e, i) => { const x = s.ex[i]; if (!x || !U[e[1]][0]) return; x.sets.forEach((a) => { const k = num(a.k), r = num(a.r); if (k > 0 && r > 0) v += k * r; }); }); return Math.round(v); };
 const doneS = () => db.s.filter((s) => s.st != "plan").sort(cmp);
-const bins = () => `<h2>Insights personales</h2><div class=card><b>Energía (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).en })).filter((x) => x.v))}<b>Proteína (g) por fase estimada</b>${grp(WSall())}<p class=n>Son asociaciones en tus propios datos, no causas. Las fases son estimaciones por calendario y no reemplazan lo que sentís.</p></div>`;
+const bins = () => `<h2>Insights personales</h2><div class=card><b>Energía (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).en })).filter((x) => x.v))}<b>Sueño (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).sl })).filter((x) => x.v))}<b>Tolerancia (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).tl })).filter((x) => x.v))}<b>Libido (1–5) por fase estimada</b>${grp(XK("w:").map((k) => ({ d: k.slice(2), v: X(k).lb })).filter((x) => x.v))}<b>Proteína (g) por fase estimada</b>${grp(WSall())}${relTable()}<p class=n>Son asociaciones en tus propios datos, no causas. Las fases son estimaciones por calendario y no reemplazan lo que sentís.</p></div>`;
 // History: filtros por rutina y fecha (V.hf, V.hd)
 const histS = () => db.s.filter((s) => (!V.hf || s.day == V.hf) && (!V.hd || s.date == V.hd));
 const histTools = () => `<div class=wk>${["", ...DAYS()].map((k) => `<button data-g=hf data-i="${k}" class="${(V.hf || "") == k ? "on" : ""}" style="min-height:38px">${k || "Todas"}</button>`).join("")}</div><div class=r><button data-g=hcal data-k=t>📅 Calendario</button>${V.hd ? `<button data-g=hclr>Día ${dm(V.hd)} ✕</button>` : ""}</div>${V.calo ? calHTML("t") : ""}`;
@@ -347,7 +348,7 @@ function dash() {
   const row = (a, b) => `<p style="margin:6px 0"><small>${a}</small><br>${b}</p>`;
   return `<small>${fmt(t, { weekday: "long", day: "numeric", month: "long" })}</small><h1>Inicio</h1><small id=sy>${syncLine()}</small>` +
     (db.d ? `<div class=card style="margin-top:12px"><b>Sesión en curso · Día ${db.d.day}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>` : "") +
-    `<h2>Hoy</h2><div class=card>${row("Ciclo", P ? `Día ${P.n} · fase ${P.name} <small>(estimada, confianza ${P.conf})</small>` : "<span class=l>Sin datos suficientes para estimar</span>")}${row("Alimentación", `${r1(tt.p)} / ${g} g de proteína${bar(tt.p, g)}${dayAll(t).length ? "" : "<small>Nada registrado hoy</small>"}`)}${row("Entrenamiento", `${ls ? "Último: " + lg(ls.date) + " · Día " + ls.day : "Sin sesiones registradas"}<br>Próxima: ${nx ? "Día " + nx.day + " (planificada, " + sh(nx.date) + ")" : "Día " + rot + " <small>(sugerida: la que hace más que no hacés)</small>"}`)}${row("Registro de hoy", w ? `${w.en ? "energía " + w.en + "/5 " : ""}${w.sl ? "· sueño " + w.sl + "/5 " : ""}${(w.sy || []).length ? "· " + w.sy.join(", ") : ""}` || "registrado" : "<span class=l>Sin registro</span>")}<div class=r><button data-a=nav data-p=tr>Training</button><button data-x=wl>Registrar hoy</button></div></div>` +
+    ciCard() + `<h2>Hoy</h2><div class=card>${row("Ciclo", P ? `Día ${P.n} · fase ${P.name} <small>(estimada, confianza ${P.conf})</small>` : "<span class=l>Sin datos suficientes para estimar</span>")}${row("Alimentación", `${r1(tt.p)} / ${g} g de proteína${bar(tt.p, g)}${dayAll(t).length ? "" : "<small>Nada registrado hoy</small>"}`)}${row("Entrenamiento", `${ls ? "Último: " + lg(ls.date) + " · Día " + ls.day : "Sin sesiones registradas"}<br>Próxima: ${nx ? "Día " + nx.day + " (planificada, " + sh(nx.date) + ")" : "Día " + rot + " <small>(sugerida: la que hace más que no hacés)</small>"}`)}${row("Registro de hoy", w ? `${w.en ? "energía " + w.en + "/5 " : ""}${w.sl ? "· sueño " + w.sl + "/5 " : ""}${w.tl ? "· tolerancia " + w.tl + "/5 " : ""}${w.lb ? "· libido " + w.lb + "/5 " : ""}${(w.sy || []).length ? "· " + w.sy.join(", ") : ""}` || "registrado" : "<span class=l>Sin registro</span>")}<div class=r><button data-a=nav data-p=tr>Training</button><button data-x=wl>Registrar hoy</button></div></div>` +
     `<h2>Insights del día</h2>${gcard()}<div class=card>${I.length ? I.map((x) => `<p style="margin:6px 0">• ${x}</p>`).join("") : "<p class=l>Todavía no hay datos suficientes para sugerencias contextuales.</p>"}</div>` +
     `<h2>Esta semana</h2><div class=card><b>Training</b><p class=l>${wn.length} entrenamiento(s) · ${DAYS().map((k) => k + "×" + wn.filter((s) => s.day == k).length).join("  ")}${pw.length ? ` · volumen ${v1} kg vs ${v0} kg la semana anterior` : ""}</p><b>Nutrition</b><p class=l>${wa.length ? `Proteína promedio ${r1(AV(wa.map((x) => x.p)))} g · objetivo alcanzado ${wa.filter((x) => x.p >= g).length} de ${wa.length} días · ${wa.length}/7 días registrados` : "Sin comidas registradas esta semana"}</p><b>Cycle &amp; wellbeing</b><p class=l>${P ? "Fase estimada: " + P.name : "Fase sin datos"}${ens.length ? " · energía promedio " + r1(AV(ens)) + "/5 (" + ens.length + " registros)" : " · sin registros de energía"}${Object.keys(sc).length ? " · síntomas: " + Object.entries(sc).map(([k, v]) => k + " ×" + v).join(", ") : ""}</p></div>` +
     `<h2>Personal insights</h2><div class=card>${pt.L.map((x) => `<p style="margin:6px 0">${x}</p>`).join("")}<p class=n>Asociaciones, no causas. Las fases son predicciones, no datos medidos.</p></div>`;
@@ -517,3 +518,46 @@ document.addEventListener("click", (e) => {
   else return;
   render();
 });
+// ================= Check-in diario (Inicio) — guarda en w:<fecha> (en, sl, tl, lb) =================
+const CIQ = [
+  ["en", "Energía", "¿Cómo está tu nivel de energía hoy?", ["Muy baja", "Baja", "Normal", "Alta", "Muy alta"]],
+  ["sl", "Sueño", "¿Cómo dormiste?", ["Muy mal", "Mal", "Regular", "Bien", "Muy bien"]],
+  ["tl", "Tolerancia", "¿Cómo está tu tolerancia emocional hoy?", ["Muy baja (todo me irrita)", "Baja", "Normal", "Buena", "Muy alta (mucha paciencia y tranquilidad)"]],
+  ["lb", "Libido", "¿Cómo está tu deseo sexual hoy?", ["Muy bajo", "Bajo", "Normal", "Alto", "Muy alto"]],
+];
+function ciCard() {
+  const t = today(), w = X("w:" + t) || {}, n = CIQ.filter(([f]) => w[f]).length, open = V.ci == null ? n == 0 : V.ci;
+  const head = `<b>Check-in diario</b><p class=l style="margin:4px 0 8px">Registrá cómo estás hoy para entender mejor los patrones de tu ciclo</p>`;
+  if (!open) return `<div class=card>${head}${n ? `<p>${CIQ.filter(([f]) => w[f]).map(([f, l]) => `${l} <b>${w[f]}</b>/5`).join(" · ")}</p>` : ""}<div class=r><button class=pri data-g=ciopen>${n ? "Editar respuestas" : "Hacer el check-in"}</button></div></div>`;
+  return `<div class=card>${head}${CIQ.map(([f, l, q, o]) => `<p class=l style="margin:10px 0 4px">${q}</p><div class=cp>${[1, 2, 3, 4, 5].map((v) => `<button data-g=ciset data-f=${f} data-i=${v} class="${w[f] == v ? "on" : ""}">${v}</button>`).join("")}</div><small>${w[f] ? w[f] + " · " + o[w[f] - 1] : "Sin responder"}</small>`).join("")}<div class=r><button class=pri data-g=ciclose>Listo</button><button data-g=ciclose>Ahora no</button></div><p class=n>Podés dejar preguntas sin responder. Se guarda solo y lo podés cambiar durante el día.</p></div>`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
+  const a = t.dataset.g;
+  if (a == "ciopen") V.ci = true; else if (a == "ciclose") V.ci = false;
+  else if (a == "ciset") {
+    const d = today(), old = X("w:" + d), o = Object.assign({}, old || {}), f = t.dataset.f, v = +t.dataset.i;
+    V.ci = true;
+    delete o.ca; delete o.ea; if (o[f] === v) delete o[f]; else o[f] = v;
+    Object.keys(o).length ? XS("w:" + d, stamp(o, old)) : XD("w:" + d);
+  } else return;
+  render();
+});
+// ---- análisis con tus registros reales: sueño / tolerancia / libido por fase, relación con la menstruación y por ciclo ----
+const metPat = (f) => groupPat(XK("w:").map((k) => ({ d: k.slice(2), v: X(k)[f] })).filter((x) => x.v));
+function relClass(d) {
+  if (perOf(d)) return "Durante";
+  const ps = XK("c:").map((x) => X(x)), nx = ps.filter((p) => p.s > d).sort((a, b) => (a.s < b.s ? -1 : 1))[0];
+  if (nx && dd(d, nx.s) <= 7) return "Previos (7 días antes)";
+  if (ps.some((p) => cEnd(p) < d && dd(cEnd(p), d) <= 7)) return "Después (7 días)";
+  return "Resto del ciclo";
+}
+function relTable() {
+  const M = [["en", "Energía"], ["sl", "Sueño"], ["tl", "Tolerancia"], ["lb", "Libido"]], ks = XK("w:"), cls = ["Previos (7 días antes)", "Durante", "Después (7 días)", "Resto del ciclo"];
+  const rows = ks.map((k) => ({ d: k.slice(2), w: X(k) })).filter((x) => M.some(([f]) => x.w[f]));
+  if (rows.length < 7) return `<p class=l>Faltan check-ins para comparar (${rows.length}; hacen falta al menos 7).</p>`;
+  const av = (a, f) => { const v = a.map((x) => x.w[f]).filter(Boolean); return v.length >= 3 ? r1(AV(v)) : "–"; };
+  const byC = {}; rows.forEach((x) => { const p = CP(x.d); if (p) (byC[p.start] = byC[p.start] || []).push(x); });
+  const cs6 = Object.keys(byC).sort().slice(-6);
+  return `<b>Alrededor de la menstruación (promedios 1–5)</b><table><tr><td></td>${M.map(([, n]) => `<td><small>${n}</small></td>`).join("")}<td><small>n</small></td></tr>${cls.map((c) => { const a = rows.filter((x) => relClass(x.d) == c); return `<tr><td><small>${c}</small></td>${M.map(([f]) => `<td>${av(a, f)}</td>`).join("")}<td><small>${a.length}</small></td></tr>`; }).join("")}</table><b>Por ciclo (inicio)</b><table>${cs6.map((s) => `<tr><td><small>${dm(s)}</small></td>${M.map(([f]) => `<td>${av(byC[s], f)}</td>`).join("")}<td><small>${byC[s].length}</small></td></tr>`).join("")}</table><p class=n>"–" = menos de 3 registros. Son promedios de tus propios datos, no una causa.</p>`;
+}
