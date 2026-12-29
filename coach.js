@@ -393,7 +393,8 @@ const NK = (s) => NA(s).replace(/\s+/g, " ").trim(), cl = (x) => JSON.parse(JSON
 const plE = (day, i, w, e) => (e && e[6] !== undefined ? (w && e[6] && e[6][w - 1]) || null : pl(day, i, w));
 const CL = () => X("rl") || [], DAYS = () => [..."ABCD", ...CL()].filter((d) => !X("rdel:" + d));
 // El ID (s.day) es estable; el nombre se lee siempre de la definición, que se conserva aunque se elimine la rutina
-const RL = (d) => (/^[A-D]$/.test(d) ? "Día " + d + " · " : "") + R(d).t + (DAYS().includes(d) ? "" : " (eliminada)");
+const CD = (d) => (X("rt:" + d) || {}).c || (d.length == 1 ? d : [...R(d).t][0].toUpperCase());
+const RL = (d) => CD(d) + " · " + R(d).t + (DAYS().includes(d) ? "" : " (eliminada)");
 const RH = (d) => esc(RL(d));
 const nextR = (L) => { const at = (d) => (L.filter((s) => s.day == d && s.st != "plan").sort(cmp).at(-1) || { date: "0" }).date; return DAYS().sort((a, b) => (at(a) < at(b) ? -1 : 1))[0]; };
 const R = (d) => { const o = X("rt:" + d) || {}, b = D[d] || {}; return { t: o.t || b.t || d, e: o.e || b.e || [], desc: o.desc || "" }; };
@@ -469,13 +470,13 @@ function rmView() {
 }
 function reView() {
   const r = V.re;
-  return tb().replace("%T", r.id ? "Editar rutina" : "Nueva rutina") + `<div class=card>${fld("re_t", "Nombre (ej: Full Body, Movilidad)", r.t)}${fld("re_d", "Descripción u objetivo", r.desc)}</div>` + (r.e.length ? r.e.map((e, i) => `<div class=card><b>${esc(e[0])}</b><br><small>${esc(e[3] || "")}${exMeta(e)}</small>${exCtl(i, 1)}</div>`).join("") : "<p class=l>Todavía no hay ejercicios.</p>") + `<div class=card><div class=r><button data-g=pkopen>+ Agregar ejercicio</button></div>${V.pk ? pkHTML() : ""}</div><div class=r><button class=pri data-g=rtsave>Guardar rutina</button><button data-g=rtcx>Cancelar</button></div>`;
+  return tb().replace("%T", r.id ? "Editar rutina" : "Nueva rutina") + `<div class=card>${fld("re_c", "Código / etiqueta (ej: A, FB, Full Body)", r.c)}${fld("re_t", "Nombre (ej: Full Body, Movilidad)", r.t)}${fld("re_d", "Descripción u objetivo", r.desc)}</div>` + (r.e.length ? r.e.map((e, i) => `<div class=card><b>${esc(e[0])}</b><br><small>${esc(e[3] || "")}${exMeta(e)}</small>${exCtl(i, 1)}</div>`).join("") : "<p class=l>Todavía no hay ejercicios.</p>") + `<div class=card><div class=r><button data-g=pkopen>+ Agregar ejercicio</button></div>${V.pk ? pkHTML() : ""}</div><div class=r><button class=pri data-g=rtsave>Guardar rutina</button><button data-g=rtcx>Cancelar</button></div>`;
 }
 function libView() {
   return tb().replace("%T", "Biblioteca de ejercicios") + `<input id=lq data-g=lq placeholder="Buscar por nombre…" value="${esc(V.lq || "")}" style="font-size:16px">${libFilters()}<div class=r><button data-g=lnewp>+ Nuevo ejercicio</button></div>${V.lnew ? `<div class=card>${newForm()}</div>` : ""}<div id=lres style="margin-top:8px">${libRes("lib")}</div><p class=n>Editar un ejercicio cambia su información, no sus registros. Quitarlo de una rutina no lo borra de la biblioteca.</p>`;
 }
 const gv = (id) => ($("#" + id) || {}).value;
-document.addEventListener("input", (e) => { if (e.target.dataset.g == "lq") { V.lq = e.target.value; $("#lres").innerHTML = libRes(V.p == "lib" ? "lib" : "pk"); } else if (e.target.id == "re_t") V.re.t = e.target.value; else if (e.target.id == "re_d") V.re.desc = e.target.value; });
+document.addEventListener("input", (e) => { if (e.target.dataset.g == "lq") { V.lq = e.target.value; $("#lres").innerHTML = libRes(V.p == "lib" ? "lib" : "pk"); } else if (e.target.id == "re_c") V.re.c = e.target.value; else if (e.target.id == "re_t") V.re.t = e.target.value; else if (e.target.id == "re_d") V.re.desc = e.target.value; });
 document.addEventListener("change", (e) => { const t = e.target; if (t.id == "hf_s") V.hf = t.value; else if (t.id == "lf_g") V.lfg = t.value; else if (t.id == "lf_q") V.lfq = t.value; else if (t.id == "lf_m") V.lfm = t.value; else return; render(); });
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-g]"); if (!t || /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
@@ -493,7 +494,7 @@ document.addEventListener("click", (e) => {
     V.exe = null;
   }
   else if (a == "scs") { W.rtc = 0; V.sc = 0; save(); toast("Cambios solo para esta sesión"); }
-  else if (a == "scg") { const r = R(W.day); XS("rt:" + W.day, { t: r.t, desc: r.desc, e: cl(W.rt) }); W.rtc = 0; V.sc = 0; save(); toast("Rutina actualizada"); }
+  else if (a == "scg") { const r = R(W.day); XS("rt:" + W.day, Object.assign({}, X("rt:" + W.day), { t: r.t, desc: r.desc, e: cl(W.rt) })); W.rtc = 0; V.sc = 0; save(); toast("Rutina actualizada"); }
   else if (a == "scx") { V.sc = 0; V.rem = true; }
   else if (a == "lq") return;
   else if (a == "lnewp") V.lnew = "new"; else if (a == "lcx") V.lnew = null; else if (a == "lopen") V.lnew = NK(n);
@@ -508,7 +509,7 @@ document.addEventListener("click", (e) => {
   else if (a == "tback") { V = { p: "tr" }; }
   else if (a == "rtmgr") V = { p: "rm" }; else if (a == "libgo") V = { p: "lib" };
   else if (a == "rtnew") V = { p: "re", re: { id: null, t: "", desc: "", e: [] } };
-  else if (a == "rted") V = { p: "re", re: { id: d, t: R(d).t, desc: R(d).desc, e: snap(d) } };
+  else if (a == "rted") V = { p: "re", re: { id: d, c: CD(d), t: R(d).t, desc: R(d).desc, e: snap(d) } };
   else if (a == "rtdup") V = { p: "re", re: { id: null, t: R(d).t + " (copia)", desc: R(d).desc, e: snap(d) } };
   else if (a == "rtres") { if (confirm("¿Volver a la versión original de " + RL(d) + "? Tus sesiones no cambian.")) XD("rt:" + d); }
   else if (a == "rtdel") { if (confirm("¿Eliminar " + RL(d) + "? Las sesiones ya registradas se conservan.")) { XS("rdel:" + d, 1); } }
@@ -516,7 +517,7 @@ document.addEventListener("click", (e) => {
     const r = V.re; r.t = (gv("re_t") || "").trim(); r.desc = (gv("re_d") || "").trim();
     if (!r.t) return toast("Falta el nombre de la rutina"); if (!r.e.length) return toast("Agregá al menos un ejercicio");
     let id = r.id; if (!id) { id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); XS("rl", [...CL(), id]); }
-    XS("rt:" + id, { t: r.t, desc: r.desc, e: cl(r.e) }); toast("Rutina guardada"); V = { p: "rm" };
+    r.c = (gv("re_c") || "").trim(); XS("rt:" + id, { c: r.c, t: r.t, desc: r.desc, e: cl(r.e) }); toast("Rutina guardada"); V = { p: "rm" };
   }
   else if (a == "rtcx") V = { p: "rm" };
   else return;

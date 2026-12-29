@@ -27,9 +27,7 @@
         --sh: 0 8px 24px rgba(238, 106, 74, 0.1);
       }
       @media (min-width: 900px) {
-        #app {
-          max-width: 760px;
-        }
+        #app { max-width: 760px; }
       }
       * {
         box-sizing: border-box;
@@ -155,9 +153,61 @@
         background: var(--ac);
         color: #fff;
       }
+      .hero > div {
+        min-width: 0;
+      }
+      .hero .chips {
+        flex-wrap: wrap;
+      }
+      .hero .chips span {
+        display: block;
+        box-sizing: border-box;
+        width: auto;
+        min-width: 38px;
+        max-width: 100%;
+        padding: 0 8px;
+        border-radius: 999px;
+        line-height: 38px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tile {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .tile .letter {
+        box-sizing: border-box;
+        width: fit-content;
+        min-width: 40px;
+        max-width: 100%;
+        height: auto;
+        min-height: 40px;
+        padding: 0 8px;
+      }
+      @media (max-width: 380px) {
+        .hero {
+          gap: 12px;
+          padding: 14px;
+        }
+        svg.ring {
+          width: 76px;
+          height: 76px;
+        }
+        .hero .chips {
+          gap: 6px;
+        }
+        .hero .chips span {
+          min-width: 32px;
+          height: 32px;
+          line-height: 32px;
+          font-size: 14px;
+        }
+      }
       .grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
       .tile {
@@ -175,7 +225,7 @@
       .tile small {
         font-size: 12.5px;
       }
-      .tile:nth-child(1),
+     .tile:nth-child(1),
       .tile:nth-child(5) {
         background: #fdeee8;
       }
@@ -191,7 +241,6 @@
       .tile:nth-child(8) {
         background: #efeafa;
       }
-
       .letter {
         width: 40px;
         height: 40px;
@@ -1032,11 +1081,10 @@
             i,
             {
               done: 0,
-              sets: Array.from({ length: e[2] || 3 }, () => ({
-                k: "",
-                r: "",
-                ok: 0,
-              })),
+              sets: Array.from(
+                { length: e[2] || 3 },
+                () => ({ k: "", r: "", ok: 0 }),
+              ),
             },
           ]),
         ),
@@ -1044,20 +1092,10 @@
       function last(day, i) {
         const nm = NK(WE()[i][0]);
         let r = null;
-        db.s
-          .filter(
-            (s) =>
-              s.day == day &&
-              s.id != W.id &&
-              (s.date < W.date || !W.edit) &&
-              s.st != "plan",
-          )
-          .sort(cmp)
-          .forEach((s) => {
-            const j = RE(s).findIndex((e) => NK(e[0]) == nm);
-            if (j >= 0 && s.ex[j] && s.ex[j].sets.some(has))
-              r = Object.assign({}, s, { ex: { [i]: s.ex[j] } });
-          });
+        db.s.filter((s) => s.day == day && s.id != W.id && (s.date < W.date || !W.edit) && s.st != "plan").sort(cmp).forEach((s) => {
+          const j = RE(s).findIndex((e) => NK(e[0]) == nm);
+          if (j >= 0 && s.ex[j] && s.ex[j].sets.some(has)) r = Object.assign({}, s, { ex: { [i]: s.ex[j] } });
+        });
         return r;
       }
       function sum(x, m) {
@@ -1092,19 +1130,11 @@
         const wk = mon(today()),
           ss = db.s.filter((s) => mon(s.date) == wk && s.st != "plan");
         return (
-          trnav("tr") +
-          `<small>${fmt(today(), { weekday: "long", day: "numeric", month: "long" })}</small><h1>Training</h1><small id=sy>${syncLine()}</small>` +
+          trnav("tr") + `<small>${fmt(today(), { weekday: "long", day: "numeric", month: "long" })}</small><h1>Training</h1><small id=sy>${syncLine()}</small>` +
           (db.d
             ? `<div class=card><b>Sesión en curso · ${RH(db.d.day)}</b><div class=r><button class=pri data-a=resume>Retomar</button><button data-a=disc>Descartar</button></div></div>`
             : "") +
-          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small><div class=chips>${DAYS()
-            .map(
-              (k) =>
-                `<span class="${ss.some((s) => s.day == k) ? "on" : ""}">${esc(/^[A-D]$/.test(k) ? k : R(k).t)}</span>`,
-            )
-            .join(
-              "",
-            )}</div></div></div>${nxt()}<h2>Mis rutinas</h2><div class=grid>` +
+          `<div class=hero style="margin-top:12px"><svg class=ring viewBox="0 0 84 84"><circle cx=42 cy=42 r=34 fill=none stroke="#fff" stroke-width=9 /><circle cx=42 cy=42 r=34 fill=none stroke="#ee6a4a" stroke-width=9 stroke-linecap=round stroke-dasharray="${(Math.min(ss.length, 4) / 4) * 213.6} 214" transform="rotate(-90 42 42)"/><text x=42 y=48 text-anchor=middle font-size=19 font-weight=800 fill="#2b2320">${ss.length}/4</text></svg><div><b>Esta semana</b><br><small>${ss.length} entrenamiento${ss.length == 1 ? "" : "s"} realizado${ss.length == 1 ? "" : "s"}</small>${ss.length ? `<div class=chips>${[...ss].sort(cmp).map((s) => `<span class=on title="${RH(s.day)}">${esc(CD(s.day))}</span>`).join("")}</div>` : `<p class=l>Todavía no entrenaste esta semana</p>`}</div></div>${nxt()}<h2>Mis rutinas</h2><div class=grid>` +
           DAYS()
             .map((k) => {
               const l = db.s
@@ -1112,7 +1142,7 @@
                   .sort(cmp)
                   .at(-1),
                 n = R(k).e.length;
-              return `<div class=tile><div class=letter>${esc(/^[A-D]$/.test(k) ? k : [...R(k).t][0])}</div><b>${esc(R(k).t)}</b><small>${l ? "Último: " + sh(l.date) + " · " + stat(l) : n + " ejercicios · sin sesiones"}</small><button data-a=start data-d=${k}>Empezar</button></div>`;
+              return `<div class=tile><div class=letter>${esc(CD(k))}</div><b>${esc(R(k).t)}</b><small>${l ? "Último: " + sh(l.date) + " · " + stat(l) : n + " ejercicios · sin sesiones"}</small><button data-a=start data-d=${k}>Empezar</button></div>`;
             })
             .join("") +
           "</div><div class=r><button data-g=rtmgr>Gestionar rutinas</button><button data-g=libgo>Biblioteca de ejercicios</button></div>"
@@ -1143,17 +1173,14 @@
               );
             })
             .join("") +
-          edBar() +
-          `<textarea rows=2 placeholder="Comentarios de la sesión" data-a=sn>${esc(W.note || "")}</textarea><div class=bar><button class=pri data-a=fin>${W.edit ? "Guardar cambios" : "Finalizar y guardar"}</button>${W.edit ? "<button class=sec data-a=xe>Exportar sesión</button><button class=dng data-a=del>Eliminar sesión</button>" : ""}</div>`
+          edBar() + `<textarea rows=2 placeholder="Comentarios de la sesión" data-a=sn>${esc(W.note || "")}</textarea><div class=bar><button class=pri data-a=fin>${W.edit ? "Guardar cambios" : "Finalizar y guardar"}</button>${W.edit ? "<button class=sec data-a=xe>Exportar sesión</button><button class=dng data-a=del>Eliminar sesión</button>" : ""}</div>`
         );
       }
       function hist() {
         const g = {};
         histS().forEach((s) => (g[mon(s.date)] = g[mon(s.date)] || []).push(s));
         return (
-          trnav("hist") +
-          "<h1>History</h1>" +
-          histTools() +
+          trnav("hist") + "<h1>History</h1>" + histTools() +
           (db.s.length
             ? Object.keys(g)
                 .sort()
@@ -1176,7 +1203,10 @@
         );
       }
       function prog() {
-        return trnav("prog") + "<h1>Progress</h1>" + progExtra() + progList();
+        return (
+          trnav("prog") + "<h1>Progress</h1>" + progExtra() +
+          progList()
+        );
       }
       function chart(p, u) {
         if (p.length < 2) return "";
@@ -1191,7 +1221,7 @@
           ]);
         return `<svg class=ch viewBox="0 0 320 ${H}"><polygon fill="#fde7df" points="${xy.map((a) => a.join(",")).join(" ")} ${xy[xy.length - 1][0]},${H - 24} ${xy[0][0]},${H - 24}"/><polyline fill="none" stroke="#ee6a4a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" points="${xy.map((a) => a.join(",")).join(" ")}"/>${xy.map((a, i) => `<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#ee6a4a"/><text x="${a[0]}" y="${a[1] - 9}" font-size="11" text-anchor="middle">${p[i].v}</text><text x="${a[0]}" y="${H - 6}" font-size="9" text-anchor="middle" fill="#6b7774">${sh(p[i].d)}</text>`).join("")}</svg>`;
       }
-      function render() {
+            function render() {
         const y = scrollY,
           a = $("#app");
         a.innerHTML = W
@@ -1199,58 +1229,38 @@
           : V.p == "tr"
             ? workouts()
             : V.p == "hist"
-              ? hist()
-              : V.p == "prog"
-                ? prog()
-                : V.p == "lib"
-                  ? libView()
-                  : V.p == "rm"
-                    ? rmView()
-                    : V.p == "re"
-                      ? reView()
-                      : V.p == "exv"
-                        ? exv()
-                        : V.p == "xs"
-                          ? xs()
-                          : V.p == "acc"
-                            ? acc()
-                            : V.p == "body"
-                              ? body()
-                              : V.p == "nut"
-                                ? nut()
-                                : V.p == "cyc"
-                                  ? cyc()
-                                  : V.p == "gd"
-                                    ? gd()
-                                    : home();
+            ? hist()
+            : V.p == "prog"
+              ? prog()
+              : V.p == "lib"
+              ? libView()
+              : V.p == "rm"
+                ? rmView()
+                : V.p == "re"
+                  ? reView()
+                  : V.p == "exv"
+                ? exv()
+                : V.p == "xs"
+                  ? xs()
+                  : V.p == "acc"
+                    ? acc()
+                    : V.p == "body"
+                      ? body()
+                      : V.p == "nut"
+                        ? nut()
+                        : V.p == "cyc"
+                          ? cyc()
+                          : V.p == "gd"
+                            ? gd()
+                            : home();
         $("#nav").style.display =
           W || V.p == "exv" || V.p == "xs" ? "none" : "flex";
         $("#nav").innerHTML = [
-          [
-            "home",
-            "Inicio",
-            '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
-          ],
-          [
-            "tr",
-            "Training",
-            '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
-          ],
-          [
-            "nut",
-            "Comidas",
-            '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11M17 3c-2 2-2 8 0 9v9"/>',
-          ],
-          [
-            "cyc",
-            "Ciclo",
-            '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/>',
-          ],
-          [
-            "acc",
-            "Cuenta",
-            '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-          ],
+          ["home", "Inicio", '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
+          ["tr", "Training", '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>'],
+          ["nut", "Comidas", '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11M17 3c-2 2-2 8 0 9v9"/>'],
+          ["cyc", "Ciclo", '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/>'],
+          ["acc", "Cuenta", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'],
         ]
           .map(
             ([k, n, i]) =>
@@ -2234,8 +2244,7 @@
           (wk.length > 1
             ? "<h2>Promedio semanal (últimas 8 semanas)</h2>" + chart(wk)
             : "") +
-          `<div class=bar><button class=pri data-x=cpw>Copiar resumen semanal para ChatGPT</button></div>` +
-          bins()
+          `<div class=bar><button class=pri data-x=cpw>Copiar resumen semanal para ChatGPT</button></div>` + bins()
         );
       }
       function fdv() {
@@ -2322,9 +2331,7 @@
             .sort((a, b) => (a.s < b.s ? 1 : -1)),
           bl = c.p.map(BD).filter(Boolean);
         return (
-          back("Ciclo") +
-          dnav("c") +
-          cdayPanel() +
+          back("Ciclo") + dnav("c") + cdayPanel() +
           `<div class=card>${l ? `<b style="font-size:20px">${p ? "Día " + p.n + " del ciclo" : "Sin ciclo en curso estimado"}</b>${p ? `<p>Fase estimada: <b>${p.name}</b> <small>(por calendario, no confirmada)</small></p>` : ""}<p class=l>Última menstruación: ${dm(l.s)}</p>${c.m ? `<p class=l>Duración promedio: ${r1(c.m)} días (últimos ${c.r.length} ciclos) · variabilidad ±${r1(c.sd)} d</p><p>Próxima estimada: <b>${sh(addd(l.s, Math.round(c.m)))}</b>${c.r.length >= 3 && c.sd >= 1 ? ` <small>(probable entre ${sh(addd(l.s, Math.round(c.m - c.sd)))} y ${sh(addd(l.s, Math.round(c.m + c.sd)))})</small>` : ""}</p><p class=n>Estimación basada en tu historial; no es una certeza.</p>` : "<p class=l>Hacen falta al menos 2 menstruaciones para estimar.</p>"}` : "<p class=l>Todavía no hay menstruaciones registradas. Registrá una o importá tu CSV.</p>"}</div><button class=pri data-x=wl>Registro de hoy</button>` +
           `<h2>${cf.id ? "Editar menstruación" : "Registrar menstruación"}</h2><div class=card><p class=l>Inicio</p><input type=date data-x=cf data-f=s value="${cf.s}"><p class=l>Fin (opcional)</p><input type=date data-x=cf data-f=e value="${cf.e || ""}"><p class=l>Días de sangrado (opcional)</p><input inputmode=numeric data-x=cf data-f=bd value="${cf.bd || ""}"><p class=l>Intensidad</p><div class=cp>${["spotting", "light", "medium", "heavy"].map((n) => `<button data-x=cfl data-i=${n} class="${cf.fl == n ? "on" : ""}">${n}</button>`).join("")}</div><input data-x=cf data-f=n placeholder="Observaciones" value="${esc(cf.n || "")}" style="font-size:16px;text-align:left"><div class=bar><button class=pri data-x=cfs>Guardar</button>${cf.id ? "<button class=dng data-x=cfd>Eliminar</button><button class=sec data-x=cfn>Cancelar edición</button>" : ""}</div></div>` +
           (c.L.length
@@ -2336,9 +2343,7 @@
                 })),
               )
             : "") +
-          bins() +
-          `<div class=r><button data-x=cpb>Copiar día para ChatGPT</button><button data-x=cpbw>Copiar semana para ChatGPT</button></div><button class=sec data-g=gop data-i=nut>Guía: nutrición y entrenamiento</button>` +
-          `<details><summary>Fases e hormonas (explicación general)</summary><p><b>Menstrual:</b> empieza con el primer día de sangrado; estrógeno y progesterona suelen estar bajos.</p><p><b>Follicular:</b> el estrógeno tiende a subir mientras madura un folículo.</p><p><b>Ovulatory:</b> un pico de LH desencadena la ovulación; el momento exacto varía entre ciclos.</p><p><b>Luteal:</b> sube la progesterona tras la ovulación; si no hay embarazo, ambas hormonas bajan antes de la siguiente menstruación.</p><p class=n>Las fases se calculan por calendario (supone ~14 días de fase lútea) y son estimaciones. No hay ovulación confirmada ni niveles hormonales medidos.</p></details>` +
+          bins() + `<div class=r><button data-x=cpb>Copiar día para ChatGPT</button><button data-x=cpbw>Copiar semana para ChatGPT</button></div><button class=sec data-g=gop data-i=nut>Guía: nutrición y entrenamiento</button>` + `<details><summary>Fases e hormonas (explicación general)</summary><p><b>Menstrual:</b> empieza con el primer día de sangrado; estrógeno y progesterona suelen estar bajos.</p><p><b>Follicular:</b> el estrógeno tiende a subir mientras madura un folículo.</p><p><b>Ovulatory:</b> un pico de LH desencadena la ovulación; el momento exacto varía entre ciclos.</p><p><b>Luteal:</b> sube la progesterona tras la ovulación; si no hay embarazo, ambas hormonas bajan antes de la siguiente menstruación.</p><p class=n>Las fases se calculan por calendario (supone ~14 días de fase lútea) y son estimaciones. No hay ovulación confirmada ni niveles hormonales medidos.</p></details>` +
           `<h2>Historial (${all.length})</h2>` +
           all
             .slice(0, V.all ? 999 : 12)
@@ -2759,13 +2764,7 @@
           m = t.dataset.m,
           d = V.d || today(),
           w = V.w || mon(today());
-        if (a == "bk")
-          V =
-            V.p == "cyc" && V.v == "wl"
-              ? { p: "cyc", cd: V.wd }
-              : V.p == "nut" && V.v == "ff"
-                ? { p: "nut", v: "fd", d: V.d }
-                : { p: "home" };
+        if (a == "bk") V = V.p == "cyc" && V.v == "wl" ? { p: "cyc", cd: V.wd } : V.p == "nut" && V.v == "ff" ? { p: "nut", v: "fd", d: V.d } : { p: "home" };
         else if (a == "gn") V = { p: "nut", d: today() };
         else if (a == "gc") V = { p: "cyc" };
         else if (a == "ntab") {
@@ -2936,9 +2935,7 @@
           const ol = X("w:" + V.wd);
           delete o.ca;
           delete o.ea;
-          Object.keys(o).length
-            ? XS("w:" + V.wd, stamp(o, ol))
-            : XD("w:" + V.wd);
+          Object.keys(o).length ? XS("w:" + V.wd, stamp(o, ol)) : XD("w:" + V.wd);
           V = { p: "cyc", cd: V.wd };
           toast("Guardado");
         } else if (a == "cfl") V.cf.fl = V.cf.fl == i ? "" : i;
@@ -3423,8 +3420,7 @@
             { edit: true },
             JSON.parse(JSON.stringify(db.s.find((s) => s.id == t.dataset.id))),
           );
-        } else if (a == "exv")
-          V = { p: "exv", d: t.dataset.d, i: +i, n: t.dataset.n };
+        } else if (a == "exv") V = { p: "exv", d: t.dataset.d, i: +i, n: t.dataset.n };
         else if (a == "pback") V = { p: "prog" };
         else if (a == "exp") {
           const j = JSON.stringify(db.s);
